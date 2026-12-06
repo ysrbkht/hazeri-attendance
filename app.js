@@ -43,11 +43,11 @@ const genPassword = () => { const c = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstu
 
 const NAV = {
   dashboard: { label: "داشبورد", short: "داشبورد", title: "داشبورد", sub: "وضعیت حاضری امروز و هشدارها", icon: "home" },
-  roll: { label: "حاضری روزانه", short: "حاضری", title: "حاضری روزانه", sub: "حضور، غیاب و ساعت ورود و خروج", icon: "check" },
+  roll: { label: "حاضری روزانه", short: "حاضری", title: "حاضری روزانه", sub: "ثبت حضور و غیاب شاگردان", icon: "check" },
   monthly: { label: "گزارش ماهانه", short: "گزارش", title: "گزارش ماهانه", sub: "ماتریس حضور، خروجی CSV و چاپ", icon: "chart" },
   classes: { label: "صنف‌ها و شاگردان", short: "صنف‌ها", title: "صنف‌ها و شاگردان", sub: "ساخت صنف، فهرست و ویرایش شاگردان", icon: "users" },
   teachers: { label: "معلمان", short: "معلمان", title: "معلمان و دسترسی‌ها", sub: "حساب معلم، صنف‌های مجاز و مجوزها", icon: "team" },
-  settings: { label: "تنظیمات", short: "تنظیمات", title: "تنظیمات مکتب", sub: "هویت، پیام واتساپ و پشتیبان", icon: "gear" }
+  settings: { label: "تنظیمات", short: "تنظیمات", title: "تنظیمات مکتب", sub: "هویت مکتب و پشتیبان‌گیری", icon: "gear" }
 };
 const navItems = () => isAdmin() ? ["dashboard", "roll", "monthly", "classes", "teachers", "settings"] : ["roll", "monthly"];
 const navBtn = (id, bottom) => {
@@ -124,30 +124,30 @@ function dateNav(iso) {
     ${iso !== S.today ? '<button type="button" class="btn sm ghost" data-act="day-today">امروز</button>' : ""}
   </div>`;
 }
-function areaChart(points) {
-  const W = 640, H = 220, L = 42, R = 14, T = 14, B = 30, n = points.length;
-  const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1));
+function areaChart(points, W = 600) {
+  const H = W < 420 ? 210 : 250, PL = 24, PR = 46, T = 22, B = 30, n = points.length;
+  const x = i => PL + (W - PL - PR) * (n === 1 ? 0.5 : 1 - i / (n - 1)); // right-to-left time axis
   const y = v => T + (H - T - B) * (1 - v / 100);
   const pts = points.map((p, i) => (p.v == null ? null : [x(i), y(p.v)]));
   const solid = pts.filter(Boolean);
   const path = solid.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
   const area = solid.length ? `${path} L${solid[solid.length - 1][0].toFixed(1)},${H - B} L${solid[0][0].toFixed(1)},${H - B} Z` : "";
-  const grid = [0, 50, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${L - 8}" y="${y(v) + 4}" class="gt" text-anchor="end">${fa(v)}٪</text>`).join("");
-  const dots = pts.map((p, i) => (p ? `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" class="gd"><title>${esc(fmtDateShort(points[i].iso))}: ${pct(points[i].v)}</title></circle>` : "")).join("");
-  const labels = points.map((p, i) => (n <= 7 || i % 2 === 1 ? `<text x="${x(i)}" y="${H - 8}" class="gx" text-anchor="middle">${fa(isoToJ(p.iso)[2])}</text>` : "")).join("");
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="روند حضور ۱۴ روزه"><defs><linearGradient id="fillG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".3"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#fillG)"/><path d="${path}" class="gp"/>${dots}${labels}</svg>`;
+  const grid = [0, 50, 100].map(v => `<line x1="${PL}" x2="${W - PR}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${W - PR + 8}" y="${y(v) + 4}" class="gt" text-anchor="start">${fa(v)}٪</text>`).join("");
+  const lastIdx = pts.map((p, i) => (p ? i : -1)).filter(i => i >= 0).pop();
+  const r = W < 420 ? 3.5 : 4.5;
+  const dots = pts.map((p, i) => (p ? `<circle cx="${p[0]}" cy="${p[1]}" r="${i === lastIdx ? r + 1.5 : r}" class="gd${i === lastIdx ? " last" : ""}"><title>${esc(fmtDateShort(points[i].iso))}: ${pct(points[i].v)}</title></circle>` : "")).join("");
+  const val = lastIdx != null && lastIdx >= 0 ? `<text x="${pts[lastIdx][0]}" y="${pts[lastIdx][1] - 12}" class="gv" text-anchor="middle">${pct(points[lastIdx].v)}</text>` : "";
+  const step = W < 420 ? 3 : 2;
+  const labels = points.map((p, i) => ((n - 1 - i) % step === 0 ? `<text x="${x(i)}" y="${H - 8}" class="gx" text-anchor="middle">${fa(isoToJ(p.iso)[2])}</text>` : "")).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="روند حضور ۱۴ روزه"><defs><linearGradient id="fillG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".3"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#fillG)"/><path d="${path}" class="gp"/>${dots}${val}${labels}</svg>`;
 }
-const waLink = (phone, text) => {
-  let d = String(phone || "").replace(/[^\d+]/g, "");
-  if (!d) return "";
-  if (d.startsWith("00")) d = d.slice(2);
-  else if (d.startsWith("+")) d = d.slice(1);
-  else if (d.startsWith("0")) d = (S.data.settings.waCountry || "93") + d.slice(1);
-  return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
-};
-const waText = (s, c, iso) => S.data.settings.waTemplate
-  .replace(/\{name\}/g, s.name).replace(/\{class\}/g, c.name)
-  .replace(/\{date\}/g, fmtDateFa(iso)).replace(/\{inst\}/g, S.data.inst.name);
+let chartData = null;
+function fitCharts() {
+  const box = $(".chart-box");
+  if (!box || !chartData) return;
+  const w = Math.round(box.clientWidth);
+  if (w > 120 && box.dataset.w !== String(w)) { box.dataset.w = String(w); box.innerHTML = areaChart(chartData, w); }
+}
 
 /* ---------- views ---------- */
 function vDashboard() {
@@ -160,6 +160,7 @@ function vDashboard() {
   const absent = [];
   cls.forEach(c => c.students.forEach(s => { if (statusOf(c, iso, s.id) === "a") absent.push({ c, s }); }));
   const trend = [];
+  chartData = trend;
   for (let i = 13; i >= 0; i--) { const d = stepISO(iso, -i); trend.push({ iso: d, v: sumStats(cls, d).rate }); }
 
   const cards = cls.map(c => {
@@ -172,8 +173,7 @@ function vDashboard() {
   }).join("");
 
   const riskRows = risk.slice(0, 8).map(r => {
-    const url = canWhatsApp() && r.s.phone ? waLink(r.s.phone, waText(r.s, r.c, iso)) : "";
-    return `<div class="list-row"><span class="avatar sm">${initial(r.s.name)}</span><div class="grow"><strong>${esc(r.s.name)}</strong><small>${esc(r.c.name)}</small></div>${r.streak >= 2 ? `<span class="tag bad">${fa(r.streak)} روز متوالی</span>` : `<span class="tag warn">${fa(r.abs)} غیبت ماهانه</span>`}${url ? `<a class="btn sm wa" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${ic("msg", 14)} واتساپ</a>` : ""}</div>`;
+    return `<div class="list-row"><span class="avatar sm">${initial(r.s.name)}</span><div class="grow"><strong>${esc(r.s.name)}</strong><small>${esc(r.c.name)}</small></div>${r.streak >= 2 ? `<span class="tag bad">${fa(r.streak)} روز متوالی</span>` : `<span class="tag warn">${fa(r.abs)} غیبت ماهانه</span>`}</div>`;
   }).join("");
 
   const absentRows = absent.slice(0, 8).map(({ c, s }) => `<div class="list-row"><span class="avatar sm">${initial(s.name)}</span><div class="grow"><strong>${esc(s.name)}</strong><small>${esc(c.name)}</small></div></div>`).join("");
@@ -201,7 +201,7 @@ function vDashboard() {
     <div class="grid-2">
       <section class="card">
         <div class="card-h"><div><h2>روند ۱۴ روزه</h2><p class="muted small">درصد حضور در همه صنف‌ها</p></div></div>
-        ${areaChart(trend)}
+        <div class="chart-box">${areaChart(trend)}</div>
       </section>
       <section class="card">
         <div class="card-h"><div><h2>غایبان امروز</h2><p class="muted small">${fa(absent.length)} شاگرد</p></div></div>
@@ -225,19 +225,13 @@ function vDashboard() {
 }
 
 function rollRow(c, iso, s, locked) {
-  const v = statusOf(c, iso, s.id), t = timeOf(c, iso, s.id);
+  const v = statusOf(c, iso, s.id);
   const meta = [s.father ? "فرزند " + s.father : "", s.reg ? "اساس: " + fa(s.reg) : ""].filter(Boolean).join(" · ");
-  const wa = v === "a" && canWhatsApp() && s.phone ? waLink(s.phone, waText(s, c, iso)) : "";
   return `<article class="roll-row st-${v || "u"}">
     <div class="who"><span class="avatar">${initial(s.name)}</span><div><strong>${esc(s.name)}</strong><small>${esc(meta)}</small></div></div>
     <div class="status-group" role="group" aria-label="وضعیت ${esc(s.name)}">
       ${Object.keys(STATUS_LABEL).map(k => `<button type="button" class="${v === k ? "on-" + k : ""}" data-act="status" data-sid="${s.id}" data-v="${k}" aria-pressed="${v === k}" ${locked ? "disabled" : ""}>${STATUS_LABEL[k]}</button>`).join("")}
     </div>
-    <div class="times">
-      <label>ورود<input class="time" type="time" value="${esc(t.in)}" data-time="in" data-sid="${s.id}" ${locked ? "disabled" : ""}></label>
-      <label>خروج<input class="time" type="time" value="${esc(t.out)}" data-time="out" data-sid="${s.id}" ${locked ? "disabled" : ""}></label>
-    </div>
-    ${wa ? `<a class="btn sm wa" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${ic("msg", 14)} واتساپ</a>` : "<span></span>"}
   </article>`;
 }
 function rollList() {
@@ -262,11 +256,10 @@ function vRoll() {
   const c = activeClass();
   if (!c) return noClassState();
   const iso = S.date, locked = dateLocked(iso), st = dayStats(c, iso);
-  const progress = st.total ? (st.marked / st.total) * 100 : 0;
   const filters = [["all", "همه", st.total], ["u", "ثبت‌نشده", st.u], ["p", "حاضر", st.p], ["l", "دیرآمده", st.l], ["a", "غایب", st.a], ["e", "رخصت", st.e]];
   return `
     <div class="toolbar">${dateNav(iso)}
-      <div class="row-gap">
+      <div class="row-gap roll-actions">
         <button class="btn" data-act="mark-all" ${locked || !st.u ? "disabled" : ""}>${ic("check", 15)} حاضر کردن بقیه</button>
         <button class="btn ghost" data-act="copy-prev" ${locked ? "disabled" : ""}>${ic("copy", 15)} کپی روز قبل</button>
         <button class="btn ghost" data-act="copy-absent">${ic("msg", 15)} متن غایبان</button>
@@ -278,7 +271,6 @@ function vRoll() {
         <div><h2>${esc(c.name)}</h2><p>${esc(c.teacher || "معلم ثبت نشده")}${c.time ? " · " + esc(fa(c.time)) : ""}${c.subject ? " · " + esc(c.subject) : ""}</p></div>
         <div class="roll-count"><b>${fa(st.marked)}</b><span>از ${fa(st.total)}</span></div>
       </div>
-      <div class="prog"><span style="width:${progress}%"></span></div>
       ${segBar(st)}
       <div class="legend">${legend(st)}</div>
       <input class="input note" data-note placeholder="یادداشت این جلسه (موضوع درس، تکلیف...)" value="${esc(c.dayNotes[iso] || "")}" ${locked ? "disabled" : ""}>
@@ -342,11 +334,11 @@ function vClasses() {
   </section>`;
   if (!c) return `<div class="split">${side}${noClassState()}</div>`;
   const rows = c.students.map((s, i) => `<tr>
-    <td>${fa(i + 1)}</td>
-    <td><strong>${esc(s.name)}</strong></td>
-    <td>${esc(s.father)}</td>
-    <td>${esc(fa(s.reg))}</td>
-    <td dir="ltr">${esc(fa(s.phone))}</td>
+    <td data-label="ردیف" class="n">${fa(i + 1)}</td>
+    <td data-label="نام و تخلص" class="nm"><strong>${esc(s.name)}</strong></td>
+    <td data-label="نام پدر">${esc(s.father) || "—"}</td>
+    <td data-label="شماره اساس">${esc(fa(s.reg)) || "—"}</td>
+    <td data-label="شماره تماس" dir="ltr" class="ph">${esc(fa(s.phone)) || "—"}</td>
     <td class="act">
       <button class="ibtn sm" data-act="edit-student" data-sid="${s.id}" aria-label="ویرایش ${esc(s.name)}">${ic("edit", 15)}</button>
       <button class="ibtn sm danger" data-act="del-student" data-sid="${s.id}" aria-label="حذف ${esc(s.name)}">${ic("trash", 15)}</button>
@@ -362,7 +354,7 @@ function vClasses() {
           <h3 class="sub-h">فهرست شاگردان (${fa(c.students.length)})</h3>
           <div class="row-gap"><button class="btn sm ghost" data-act="bulk-add">${ic("up", 15)} افزودن گروهی</button><button class="btn sm primary" data-act="new-student">${ic("plus", 15)} شاگرد جدید</button></div>
         </div>
-        ${c.students.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ردیف</th><th>نام و تخلص</th><th>نام پدر</th><th>شماره اساس</th><th>واتساپ</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+        ${c.students.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ردیف</th><th>نام و تخلص</th><th>نام پدر</th><th>شماره اساس</th><th>شماره تماس</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
           : emptyState("شاگردی ثبت نشده", "اولین شاگرد این صنف را اضافه کنید.")}
       </section>
     </div></div>`;
@@ -379,7 +371,6 @@ function vTeachers() {
       <div class="chips">${names.length ? names.map(n => `<span class="chip">${esc(n)}</span>`).join("") : '<span class="muted">بدون صنف</span>'}</div>
       <div class="chips">
         <span class="chip">${t.canExport !== false ? "خروجی: مجاز" : "خروجی: بسته"}</span>
-        <span class="chip">${t.canWhatsApp !== false ? "واتساپ: مجاز" : "واتساپ: بسته"}</span>
         ${t.onlyToday ? '<span class="chip">فقط امروز</span>' : ""}
       </div>
       <footer>
@@ -406,9 +397,6 @@ function vSettings() {
         <form id="instForm" class="form">
           ${fld("نام مکتب", "instName", S.data.inst.name)}
           ${fld("توضیح کوتاه", "instSub", S.data.inst.sub)}
-          ${fld("کد کشور واتساپ", "waCountry", S.data.settings.waCountry, "93")}
-          <label class="field"><span>متن پیام به ولی</span><textarea class="input area" name="waTemplate" rows="4">${esc(S.data.settings.waTemplate)}</textarea></label>
-          <p class="muted small">متغیرها: {name} نام شاگرد · {class} صنف · {date} تاریخ · {inst} نام مکتب</p>
           <div><button class="btn primary" type="submit">ذخیره تنظیمات</button></div>
         </form>
       </section>
@@ -416,9 +404,6 @@ function vSettings() {
         <h2>پشتیبان و بازیابی</h2>
         <p class="muted">همه صنف‌ها، شاگردان و سوابق حاضری در یک فایل. هفته‌وار یک نسخه نگه دارید.</p>
         <div class="row-gap"><button class="btn primary" data-act="backup">${ic("down", 16)} دانلود پشتیبان</button><button class="btn" data-act="restore">${ic("up", 16)} بازیابی از فایل</button></div>
-        <hr class="sep">
-        <h3 class="danger-t">منطقه خطر</h3>
-        <button class="btn danger" data-act="reset-data">${ic("trash", 16)} پاک‌کردن همه داده‌ها</button>
       </section>
     </div>`;
 }
@@ -443,6 +428,8 @@ function render() {
   pick.innerHTML = cl.map(c => `<option value="${c.id}"${ac && c.id === ac.id ? " selected" : ""}>${esc(c.name)}</option>`).join("");
   pick.hidden = !cl.length || !["roll", "monthly", "classes"].includes(S.view);
   $("#main").innerHTML = VIEWS[S.view]();
+  chartData = S.view === "dashboard" ? chartData : null;
+  fitCharts();
   renderSync();
 }
 
@@ -453,7 +440,6 @@ function setStatusAct(sid, v) {
   const cur = statusOf(c, S.date, sid);
   const next = cur === v ? "" : v;
   setStatus(c, S.date, sid, next);
-  if (next && (next === "p" || next === "l") && !timeOf(c, S.date, sid).in) setTime(c, S.date, sid, "in", nowHM());
   markDirty({ cls: c.id });
   render();
 }
@@ -464,7 +450,6 @@ function markAllPresent() {
   c.students.forEach(s => {
     if (!statusOf(c, S.date, s.id)) {
       setStatus(c, S.date, s.id, "p");
-      if (!timeOf(c, S.date, s.id).in) setTime(c, S.date, s.id, "in", nowHM());
       n++;
     }
   });
@@ -548,7 +533,7 @@ function studentForm(s) {
   openModal(isNew ? "شاگرد جدید" : "ویرایش شاگرد",
     fld("نام و تخلص *", "name", s?.name) + fld("نام پدر", "father", s?.father) +
     `<div class="two">${fld("شماره اساس", "reg", s?.reg)}${fld("نمبر امتحان", "ex", s?.ex)}</div>` +
-    fld("شماره واتساپ ولی", "phone", s?.phone, "0700123456") + fld("یادداشت", "note", s?.note) + moveTo,
+    fld("شماره تماس ولی", "phone", s?.phone, "0700123456") + fld("یادداشت", "note", s?.note) + moveTo,
     {
       onSave: f => {
         const v = fields(f);
@@ -573,7 +558,7 @@ function bulkForm() {
   const c = activeClass();
   if (!c) return;
   openModal("افزودن گروهی شاگردان",
-    `<p class="muted small">هر شاگرد در یک سطر: نام، نام پدر، شماره اساس، شماره واتساپ (با ویرگول جدا کنید).</p>
+    `<p class="muted small">هر شاگرد در یک سطر: نام، نام پدر، شماره اساس، شماره تماس (با ویرگول جدا کنید).</p>
      <label class="field"><span>فهرست</span><textarea class="input area" name="list" rows="8" placeholder="احمد کریمی, محمود, 101, 0700123456"></textarea></label>`,
     {
       saveText: "افزودن", onSave: f => {
@@ -625,7 +610,6 @@ function teacherForm(t) {
     `<div class="field"><span>صنف‌های مجاز</span><div class="chips">${classes.map(c => `<label class="chip"><input type="checkbox" name="classIds" value="${c.id}"${sel.has(c.id) ? " checked" : ""}> ${esc(c.name)}</label>`).join("") || '<span class="muted">ابتدا یک صنف بسازید.</span>'}</div></div>
      <div class="field"><span>مجوزها</span><div class="chips">
        <label class="chip"><input type="checkbox" name="canExport"${!t || t.canExport !== false ? " checked" : ""}> خروجی CSV و چاپ</label>
-       <label class="chip"><input type="checkbox" name="canWhatsApp"${!t || t.canWhatsApp !== false ? " checked" : ""}> ارسال واتساپ</label>
        <label class="chip"><input type="checkbox" name="onlyToday"${t?.onlyToday ? " checked" : ""}> فقط ثبت امروز</label>
      </div></div>`;
   openModal(isNew ? "حساب معلم جدید" : "ویرایش معلم", body, {
@@ -633,7 +617,7 @@ function teacherForm(t) {
       const fd = new FormData(f);
       const name = String(fd.get("name") || "").trim();
       if (!name) { toast("نام معلم را وارد کنید.", "bad"); return false; }
-      const perms = { canExport: fd.has("canExport"), canWhatsApp: fd.has("canWhatsApp"), onlyToday: fd.has("onlyToday") };
+      const perms = { canExport: fd.has("canExport"), onlyToday: fd.has("onlyToday") };
       const classIds = fd.getAll("classIds");
       const phone = String(fd.get("phone") || "").trim();
       if (!isNew) {
@@ -752,13 +736,7 @@ const ACT = {
   "reset-pw": el => { sendReset(el.dataset.email).then(() => toast("لینک تغییر رمز به ایمیل معلم ارسال شد.", "ok")).catch(e => toast(errMsg(e), "bad")); },
   "gen-pw": el => { el.closest("form").elements.namedItem("password").value = genPassword(); },
   backup: () => download(`hazeri-backup-${todayISO()}.json`, JSON.stringify(S.data, null, 2), "application/json;charset=utf-8"),
-  restore: pickRestore,
-  "reset-data": () => confirmBox("پاک‌کردن همه داده‌ها", "همه صنف‌ها، شاگردان و سوابق حاضری حذف می‌شوند. این کار برگشت ندارد.", "پاک کن", () => {
-    S.data = emptyData();
-    markDirty({ meta: true });
-    render();
-    toast("همه داده‌ها پاک شد.", "ok");
-  }, true)
+  restore: pickRestore
 };
 
 function bindEvents() {
@@ -771,14 +749,6 @@ function bindEvents() {
   document.addEventListener("change", e => {
     const t = e.target;
     if (t.id === "classPick") { S.data.activeId = t.value; render(); return; }
-    if (t.dataset.time) {
-      const c = activeClass();
-      if (!c || dateLocked(S.date)) return;
-      setTime(c, S.date, t.dataset.sid, t.dataset.time, t.value);
-      markDirty({ cls: c.id });
-      render();
-      return;
-    }
     if (t.hasAttribute("data-note")) {
       const c = activeClass();
       if (!c) return;
@@ -800,7 +770,6 @@ function bindEvents() {
     e.preventDefault();
     const f = e.target;
     S.data.inst = { name: fv(f, "instName") || "مکتب شما", sub: fv(f, "instSub") };
-    S.data.settings = { ...S.data.settings, waCountry: fv(f, "waCountry").replace(/\D/g, "") || "93", waTemplate: fv(f, "waTemplate") || WA_TEMPLATE };
     markDirty({ meta: true });
     render();
     toast("تنظیمات ذخیره شد.", "ok");
@@ -809,6 +778,10 @@ function bindEvents() {
     if (e.key === "Escape" && !$("#modalRoot").hidden) closeModal();
   });
   window.addEventListener("pagehide", () => { if (S.timer) flushCloud(); });
+  let rz = 0;
+  window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(fitCharts, 120); });
+  const top = $(".top");
+  if (top && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", top.offsetHeight + "px")).observe(top);
 }
 
 /* ---------- startup and auth ---------- */
