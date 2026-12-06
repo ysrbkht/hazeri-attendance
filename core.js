@@ -13,7 +13,6 @@ const FIREBASE_CONFIG = {
 const FB_CDN = "https://www.gstatic.com/firebasejs/10.14.1/";
 const LOCAL_KEY = "hazeri_v5_cache";
 const THEME_KEY = "hazeri_v5_theme";
-const WA_TEMPLATE = "سلام و احترام ولی محترم {name}،\nاطلاع می‌دهیم که فرزند شما در تاریخ {date} در صنف «{class}» غایب بوده است.\nبا احترام — {inst}";
 const STATUS_LABEL = { p: "حاضر", l: "دیرآمده", a: "غایب", e: "رخصت" };
 const STATUS_SYM = { p: "ح", l: "د", a: "غ", e: "ر" };
 const J_MONTHS = ["حمل", "ثور", "جوزا", "سرطان", "اسد", "سنبله", "میزان", "عقرب", "قوس", "جدی", "دلو", "حوت"];
@@ -24,7 +23,6 @@ const pad2 = n => String(n).padStart(2, "0");
 const fa = v => String(v ?? "").replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 const pct = n => (n == null ? "—" : fa(Math.round(n)) + "٪");
 const uid = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const nowHM = () => { const d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
 
 /* ---- Jalali calendar (accurate arithmetic, same algorithm as the original app) ---- */
 function g2j(gy, gm, gd) {
@@ -86,10 +84,10 @@ const fmtDateShort = iso => { const [, jm, jd] = isoToJ(iso); return `${fa(jd)} 
 
 /* ---- Data model (same shape as the original payload, version 4) ---- */
 function emptyData() {
-  return { inst: { name: "مکتب شما", sub: "سامانه حاضری" }, settings: { waCountry: "93", waTemplate: WA_TEMPLATE }, classes: [], activeId: null, auditLog: [] };
+  return { inst: { name: "مکتب شما", sub: "سامانه حاضری" }, settings: {}, classes: [], activeId: null, auditLog: [] };
 }
 function newClass(name) {
-  return { id: uid(), name, teacher: "", time: "", subject: "", students: [], att: {}, attTimes: {}, dayNotes: {} };
+  return { id: uid(), name, teacher: "", time: "", subject: "", students: [], att: {}, dayNotes: {} };
 }
 function normalizeClass(c) {
   return {
@@ -108,16 +106,17 @@ function normalizeClass(c) {
       note: String(s.note || "")
     })),
     att: c.att && typeof c.att === "object" ? c.att : {},
-    attTimes: c.attTimes && typeof c.attTimes === "object" ? c.attTimes : {},
     dayNotes: c.dayNotes && typeof c.dayNotes === "object" ? c.dayNotes : {}
   };
 }
+/* settings that older versions stored (WhatsApp) are dropped on load */
+const cleanSettings = o => (({ waCountry, waTemplate, ...rest }) => rest)(o || {});
 function normalizeData(o) {
   o = o || {};
   const base = emptyData();
   return {
     inst: { ...base.inst, ...(o.inst || {}) },
-    settings: { ...base.settings, ...(o.settings || {}) },
+    settings: { ...base.settings, ...cleanSettings(o.settings) },
     classes: Array.isArray(o.classes) ? o.classes.map(normalizeClass) : [],
     activeId: o.activeId || null,
     auditLog: Array.isArray(o.auditLog) ? o.auditLog.slice(0, 150) : []
@@ -125,16 +124,9 @@ function normalizeData(o) {
 }
 
 const statusOf = (c, iso, sid) => (c.att[iso] && c.att[iso][sid]) || "";
-const timeOf = (c, iso, sid) => (c.attTimes[iso] && c.attTimes[iso][sid]) || { in: "", out: "" };
 function setStatus(c, iso, sid, v) {
   c.att[iso] = c.att[iso] || {};
   if (v) c.att[iso][sid] = v; else delete c.att[iso][sid];
-}
-function setTime(c, iso, sid, k, v) {
-  c.attTimes[iso] = c.attTimes[iso] || {};
-  const t = { ...timeOf(c, iso, sid), [k]: v };
-  if (!t.in && !t.out) delete c.attTimes[iso][sid];
-  else c.attTimes[iso][sid] = { in: t.in || "", out: t.out || "" };
 }
 
 function dayStats(c, iso) {
@@ -212,7 +204,6 @@ function activeClass() {
   return c || null;
 }
 const canExport = () => isAdmin() || S.profile?.canExport !== false;
-const canWhatsApp = () => isAdmin() || S.profile?.canWhatsApp !== false;
 const dateLocked = iso => !isAdmin() && !!S.profile?.onlyToday && iso !== S.today;
 
 /* ---- App state ---- */
@@ -252,13 +243,13 @@ function buildPayload(remoteJson, dc, dm) {
   try { remote = remoteJson ? JSON.parse(remoteJson) : null; } catch (e) { remote = null; }
   if (!remote || !Array.isArray(remote.classes)) return JSON.stringify(S.data);
   const remoteById = new Map(remote.classes.map(c => [c.id, c]));
-  const base = (isAdmin() && dm) ? S.data : { ...S.data, inst: remote.inst || S.data.inst, settings: remote.settings || S.data.settings };
+  const base = (isAdmin() && dm) ? S.data : { ...S.data, inst: remote.inst || S.data.inst, settings: remote.settings ? cleanSettings(remote.settings) : S.data.settings };
   return JSON.stringify({
     ...base,
     classes: base.classes.map(lc => {
       const rc = remoteById.get(lc.id);
       if (!rc || dc.has(lc.id)) return lc;
-      return { ...lc, att: rc.att || {}, attTimes: rc.attTimes || {}, dayNotes: rc.dayNotes || {} };
+      return { ...lc, att: rc.att || {}, dayNotes: rc.dayNotes || {} };
     })
   });
 }
@@ -379,7 +370,7 @@ async function createTeacher(p) {
     const profile = {
       role: "teacher", owner: S.uid, name: p.name, phone: p.phone || "", email: p.email,
       classIds: p.classIds, active: true,
-      canExport: p.canExport !== false, canWhatsApp: p.canWhatsApp !== false, onlyToday: !!p.onlyToday,
+      canExport: p.canExport !== false, onlyToday: !!p.onlyToday,
       created: Date.now()
     };
     await F.setDoc(F.doc(S.db, "profiles", cred.user.uid), profile);
