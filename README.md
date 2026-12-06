@@ -1,36 +1,47 @@
-# سامانه حاضری صنف‌ها
+# سامانه حاضری مکتب
 
-یک سامانه ساده برای ثبت حاضری شاگردان در مکاتب. بدون سرور؛ داده‌ها در Firebase Firestore ذخیره می‌شوند و با یک حساب مدیر در هر دستگاهی قابل دسترسی‌اند.
+ثبت روزانه حضور شاگردان به تفکیک صنف، گزارش ماهانه، چاپ و ذخیرهٔ ابری با Firebase. بدون سرور؛ کافی است `index.html` روی یک آدرس HTTPS باز شود (مثلاً GitHub Pages).
 
 ## امکانات
 
-- داشبورد: حاضری امروز، روند ۱۴ روزه و فهرست غایبان امروز
-- ثبت حاضری روزانه برای هر صنف: حاضر، دیرآمده، غایب و رخصت، همراه با ساعت ورود و خروج
-- گزارش ماهانه (تقویم شمسی) با ماتریس شاگردان و روزها، خروجی CSV و چاپ
-- مدیریت صنف‌ها (نام، معلم، زمان درس، مضمون) و فهرست شاگردان
-- پشتیبان‌گیری و بازیابی با فایل JSON
+- داشبورد: نرخ حضور امروز، روند ۱۴ روزه، غایبان امروز، هشدار غیبت‌های متوالی و آخرین فعالیت‌ها
+- حاضری روزانه: حاضر، دیرآمده، غایب، رخصت، ساعت ورود و خروج، یادداشت جلسه، فیلتر و جستجو، کپی از روز قبل، حاضری گروهی و متن غایبان
+- پیام واتساپ به ولی برای غایبان، با قالب قابل تنظیم
+- گزارش ماهانه: ماتریس شاگردان و روزها، خروجی CSV و چاپ (PDF از مرورگر)
+- صنف‌ها و شاگردان: ساخت، ویرایش و حذف صنف؛ افزودن تکی یا گروهی؛ انتقال شاگرد به صنف دیگر
+- معلمان: حساب جدا برای هر معلم با صنف‌های مجاز و مجوزهای خروجی، واتساپ و «فقط امروز»
+- تنظیمات: نام مکتب، کد کشور واتساپ، پشتیبان JSON و بازیابی
 - حالت روشن و تاریک
 
-## اجرا
+## ذخیره‌سازی
 
-فایل `index.html` را روی یک آدرس HTTPS باز کنید (مثلاً GitHub Pages). برای ورود، از ایمیل و رمز عبور حساب Firebase استفاده کنید.
+- داده‌ها در Firestore ذخیره می‌شوند:
+  - `teachers/{uid مدیر}` شامل همه صنف‌ها، شاگردان و سوابق حاضری (به صورت JSON)
+  - `profiles/{uid}` شامل نقش (مدیر یا معلم)، صنف‌های مجاز و مجوزها
+- هر حساب یک نسخهٔ محلی جدا در مرورگر دارد تا برنامه بدون اینترنت هم نمایش داده شود.
 
-## ذخیره‌سازی داده‌ها
+## قانون‌های امنیتی Firestore
 
-- داده‌ها در Firestore، مجموعه `hazeri_v1`، سند هر کاربر (UID او) ذخیره می‌شوند.
-- یک نسخه محلی هم در مرورگر نگه داشته می‌شود تا برنامه بدون اتصال هم باز شود.
-- از بخش **تنظیمات** می‌توانید فایل پشتیبان JSON بگیرید.
-
-### قانون‌های Firestore
-
-در Firebase Console، بخش Firestore Database، تب Rules این قاعده را اضافه کنید:
+در Firebase Console، بخش Firestore Database، تب Rules، این متن را قرار دهید و Publish کنید:
 
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /hazeri_v1/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function myOwner() {
+      return exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.owner
+        : null;
+    }
+    match /teachers/{owner} {
+      allow read, write: if request.auth != null
+        && (request.auth.uid == owner || myOwner() == owner);
+    }
+    match /profiles/{uid} {
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || resource.data.owner == request.auth.uid);
+      allow create, update: if request.auth != null
+        && (request.auth.uid == uid || request.resource.data.owner == request.auth.uid);
     }
   }
 }
@@ -38,12 +49,13 @@ service cloud.firestore {
 
 ## انتشار در GitHub Pages
 
-۱. در تنظیمات مخزن، بخش **Pages** را باز کنید.
-۲. منبع را **Deploy from a branch** و شاخه **main** با پوشه **/ (root)** انتخاب کنید.
-۳. بعد از چند دقیقه صفحه روی آدرس `https://<نام-کاربری>.github.io/<نام-مخزن>/` در دسترس است.
+۱. در مخزن، بخش **Settings ← Pages** را باز کنید.
+۲. Source را **Deploy from a branch** و شاخه **main** با پوشهٔ **/ (root)** انتخاب کنید.
+۳. پس از چند دقیقه، سامانه روی `https://<نام-کاربری>.github.io/<نام-مخزن>/` در دسترس است.
 
 ## ساختار فایل‌ها
 
 - `index.html`: ساختار صفحه
 - `styles.css`: ظاهر، رنگ‌ها و چیدمان
-- `app.js`: منطق برنامه، تقویم شمسی، همگام‌سازی Firestore و گزارش‌ها
+- `core.js`: تقویم شمسی، مدل داده، محاسبات، همگام‌سازی Firestore و حساب‌ها
+- `app.js`: صفحه‌ها، دکمه‌ها، پنجره‌ها و راه‌اندازی برنامه
