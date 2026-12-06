@@ -479,3 +479,47 @@ main:focus { outline: none; }
   .matrix .name { position: static; }
   .cell, .matrix th, .matrix td { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+
+/* Login and sync status */
+.login {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+}
+.login[hidden] { display: none !important; }
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.login-card h1 { font-size: 1.2rem; font-weight: 800; }
+.login-card .brand-mark { margin-bottom: 4px; }
+.login-err { min-height: 1.4em; font-size: .85rem; color: var(--a); font-weight: 600; }
+.btn.wide { width: 100%; }
+.sync {
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--p);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--p-soft);
+  white-space: nowrap;
+}
+.sync.err { color: var(--a); background: var(--a-soft); }
+.side-foot .btn { margin-top: 12px; }
+
+.classes-layout > *, .report, .matrix-wrap { min-width: 0; }
+.matrix td.rate { min-width: 72px; }
+
+.toolbar .select { min-width: 150px; }

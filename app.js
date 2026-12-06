@@ -3,6 +3,14 @@
 
   const KEY = "hazeri_v1";
   const THEME_KEY = "hazeri_theme";
+  const FB_CDN = "https://www.gstatic.com/firebasejs/10.14.1/";
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyBIEgmZwATReQ2L9_1Bm-c0xnN6iWiPEX0",
+    authDomain: "data-304c9.firebaseapp.com",
+    projectId: "data-304c9",
+    appId: "1:359005151326:web:bbb149e0f4b79dcbe554cf"
+  };
+  const CLOUD_COLLECTION = "hazeri_v1";
   const STATUS = {
     p: { label: "حاضر", letter: "ح" },
     l: { label: "دیرآمده", letter: "د" },
@@ -103,9 +111,46 @@
     } catch (e) { /* damaged cache: start fresh */ }
     return EMPTY();
   }
+  const cloud = { A: null, F: null, auth: null, db: null, ref: null, timer: null, unsub: null, lastJson: "" };
+  const AUTH_ERR = {
+    "auth/network-request-failed": "اتصال به اینترنت برقرار نیست.",
+    "auth/too-many-requests": "تلاش‌های ناموفق زیاد بوده است؛ چند دقیقه بعد دوباره امتحان کنید."
+  };
+  function setSync(state) {
+    const el = $("#syncState");
+    if (!el) return;
+    el.className = "sync" + (state === "err" ? " err" : "");
+    el.textContent = state === "saving" ? "در حال ذخیره…" : state === "err" ? "ذخیره نشد" : "ذخیره شد";
+  }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); }
     catch (e) { toast("حافظه دستگاه پر است. لطفاً پشتیبان بگیرید.", "bad"); }
+    if (!cloud.ref) return;
+    setSync("saving");
+    clearTimeout(cloud.timer);
+    cloud.timer = setTimeout(flushCloud, 600);
+  }
+  async function flushCloud() {
+    cloud.timer = null;
+    if (!cloud.ref) return;
+    const json = JSON.stringify(data);
+    try {
+      await cloud.F.setDoc(cloud.ref, { json, updatedAt: Date.now() }, { merge: true });
+      cloud.lastJson = json;
+      setSync("ok");
+    } catch (e) {
+      console.error(e);
+      setSync("err");
+      toast("ذخیره ابری انجام نشد. اتصال اینترنت را بررسی کنید.", "bad");
+    }
+  }
+  function applyRemote(json) {
+    let next;
+    try { next = normalize(JSON.parse(json)); } catch (e) { return; }
+    data = next;
+    cloud.lastJson = json;
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* cache is optional */ }
+    render();
   }
   function normalize(o) {
     const base = EMPTY();
@@ -161,7 +206,7 @@
       if (v) c[v]++; else c.u++;
     }));
     c.marked = c.total - c.u;
-    c.rate = c.marked ? ((c.p + c.l) / c.marked) * 100 : null;
+    c.rate = c.marked ? ((c.p + c.l) / c.total) * 100 : null;
     return c;
   }
   function monthStats(cls, days, sid) {
@@ -220,7 +265,7 @@
       return `<article class="cls-card">
         <div><h3>${esc(cls.name)}</h3><p>${esc(cls.teacher || "معلم ثبت نشده")}${cls.time ? " · " + esc(fa(cls.time)) : ""}</p></div>
         ${segBar(c)}
-        <div class="cls-tally"><span>حاضر <b>${esc(fa(c.p + c.l))}</b></span><span>غایب <b>${esc(fa(c.a))}</b></span><span>ثبت‌نشده <b>${esc(fa(c.u))}</b></span></div>
+        <div class="cls-tally"><span>حاضر <b>${esc(fa(c.p))}</b></span><span>دیرآمده <b>${esc(fa(c.l))}</b></span><span>غایب <b>${esc(fa(c.a))}</b></span><span>ثبت‌نشده <b>${esc(fa(c.u))}</b></span></div>
         <button type="button" class="btn sm" data-go="daily" data-class="${cls.id}">ثبت حاضری</button>
       </article>`;
     }).join("");
@@ -345,7 +390,7 @@
         if (v === null) return '<td><span class="cell"></span></td>';
         return `<td><span class="cell ${v ? "c-" + v : "c-u"}">${v ? STATUS[v].letter : "–"}</span></td>`;
       }).join("");
-      return `<tr><td class="name">${esc(fa(i + 1))}. ${esc(s.name)}</td>${cells}<td class="num">${esc(fa(m.c.p))}</td><td class="num">${esc(fa(m.c.l))}</td><td class="num">${esc(fa(m.c.a))}</td><td class="num">${esc(fa(m.c.e))}</td><td class="rate">${esc(pctText(m.rate))}</td></tr>`;
+      return `<tr><td class="name">${esc(fa(i + 1))}. ${esc(s.name)}</td><td class="num">${esc(fa(m.c.p))}</td><td class="num">${esc(fa(m.c.l))}</td><td class="num">${esc(fa(m.c.a))}</td><td class="num">${esc(fa(m.c.e))}</td><td class="rate">${esc(pctText(m.rate))}</td>${cells}</tr>`;
     }).join("");
 
     const tMarked = totals.p + totals.l + totals.a + totals.e;
@@ -368,7 +413,7 @@
         <p class="legend">ح: حاضر · د: دیرآمده · غ: غایب · ر: رخصت · –: ثبت‌نشده</p>
         <div class="matrix-wrap">
           <table class="matrix">
-            <thead><tr><th class="name">نام شاگرد</th>${head}<th>حاضر</th><th>دیرآمده</th><th>غایب</th><th>رخصت</th><th>نرخ</th></tr></thead>
+            <thead><tr><th class="name">نام شاگرد</th><th>حاضر</th><th>دیرآمده</th><th>غایب</th><th>رخصت</th><th>نرخ</th>${head}</tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
@@ -428,7 +473,7 @@
         </form>
       </section>
       <section class="card">
-        <div class="card-h"><div><h2>پشتیبان‌گیری و بازیابی</h2><p>داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. هفته‌وار یک پشتیبان بگیرید.</p></div></div>
+        <div class="card-h"><div><h2>پشتیبان‌گیری و بازیابی</h2><p>داده‌ها در Firestore ذخیره می‌شوند. هفته‌وار یک پشتیبان فایل هم بگیرید.</p></div></div>
         <div class="tools">
           <div class="tool">
             <strong>ذخیره پشتیبان</strong>
@@ -444,6 +489,11 @@
             <strong>پاک‌کردن همه داده‌ها</strong>
             <p>این کار برگشت‌ناپذیر است. پیش از آن پشتیبان بگیرید.</p>
             <button type="button" class="btn danger" data-action="reset">پاک‌کردن</button>
+          </div>
+          <div class="tool">
+            <strong>خروج از حساب</strong>
+            <p>برای استفاده در دستگاه دیگر یا در دستگاه مشترک.</p>
+            <button type="button" class="btn" data-action="logout">خروج</button>
           </div>
         </div>
       </section>`;
@@ -558,7 +608,11 @@
       toast("شاگردانی که وضعیت نداشتند، حاضر ثبت شدند.");
     },
     "day-prev"() { ui.date = addDays(ui.date, -1); render(); },
-    "day-next"() { ui.date = addDays(ui.date, 1); render(); },
+    "day-next"() {
+      if (addDays(ui.date, 1) > todayISO()) return;
+      ui.date = addDays(ui.date, 1);
+      render();
+    },
     "day-today"() { ui.date = todayISO(); render(); },
     "month-prev"() { shiftMonth(-1); render(); },
     "month-next"() { shiftMonth(1); render(); },
@@ -649,6 +703,11 @@
       render();
       toast("شاگرد حذف شد.");
     },
+    async logout() {
+      if (!cloud.auth) return;
+      if (cloud.timer) await flushCloud();
+      await cloud.A.signOut(cloud.auth);
+    },
     export() {
       download(`hazeri-backup-${todayISO()}.json`, "application/json", JSON.stringify(data, null, 2));
     },
@@ -737,6 +796,90 @@
     reader.readAsText(file);
   });
 
+  /* ---------- login and cloud boot ---------- */
+  function showLogin(msg = "") {
+    $("#appView").hidden = true;
+    $("#loginView").hidden = false;
+    $("#loginErr").textContent = msg;
+  }
+  function showApp() {
+    $("#loginView").hidden = true;
+    $("#appView").hidden = false;
+  }
+  function onUser(user) {
+    if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
+    clearTimeout(cloud.timer);
+    cloud.timer = null;
+    if (!user) {
+      cloud.ref = null;
+      cloud.lastJson = "";
+      localStorage.removeItem(KEY);
+      data = EMPTY();
+      ui.classId = null;
+      showLogin();
+      return;
+    }
+    cloud.ref = cloud.F.doc(cloud.db, CLOUD_COLLECTION, user.uid);
+    data = EMPTY();
+    ui.classId = null;
+    showApp();
+    render();
+    let first = true;
+    cloud.unsub = cloud.F.onSnapshot(cloud.ref, snap => {
+      if (first) {
+        if (!snap.exists() && snap.metadata.fromCache) return;
+        first = false;
+        if (snap.exists() && typeof snap.data().json === "string") applyRemote(snap.data().json);
+        else save();
+        return;
+      }
+      if (snap.metadata.hasPendingWrites || cloud.timer || !snap.exists()) return;
+      const json = snap.data().json;
+      if (typeof json === "string" && json !== cloud.lastJson) applyRemote(json);
+    }, err => {
+      console.error(err);
+      setSync("err");
+    });
+  }
+  async function boot() {
+    $("#loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const f = e.target.elements;
+      const btn = $("#loginBtn");
+      const email = f.namedItem("email").value.trim();
+      const password = f.namedItem("password").value;
+      if (!email || !password) { $("#loginErr").textContent = "ایمیل و رمز عبور را وارد کنید."; return; }
+      if (!cloud.auth) { $("#loginErr").textContent = "اتصال به سرور برقرار نیست."; return; }
+      btn.disabled = true;
+      $("#loginErr").textContent = "";
+      try {
+        await cloud.A.signInWithEmailAndPassword(cloud.auth, email, password);
+        f.namedItem("password").value = "";
+      } catch (err) {
+        $("#loginErr").textContent = AUTH_ERR[err && err.code] || "ایمیل یا رمز عبور اشتباه است.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    window.addEventListener("pagehide", () => { if (cloud.timer) flushCloud(); });
+
+    let appMod, A, F;
+    try {
+      [appMod, A, F] = await Promise.all([
+        import(FB_CDN + "firebase-app.js"),
+        import(FB_CDN + "firebase-auth.js"),
+        import(FB_CDN + "firebase-firestore.js")
+      ]);
+    } catch (err) {
+      console.error(err);
+      showLogin("اتصال به سرور برقرار نشد. اینترنت را بررسی کرده و صفحه را تازه کنید.");
+      return;
+    }
+    const app = appMod.initializeApp(FIREBASE_CONFIG);
+    Object.assign(cloud, { A, F, auth: A.getAuth(app), db: F.getFirestore(app) });
+    A.onAuthStateChanged(cloud.auth, onUser);
+  }
+
   /* ---------- theme and start ---------- */
   function applyTheme(t) {
     document.documentElement.dataset.theme = t;
@@ -747,4 +890,5 @@
   try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) { /* ignore */ }
   applyTheme(savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   render();
+  boot();
 })();

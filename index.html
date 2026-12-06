@@ -20,7 +20,19 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="shell">
+<section id="loginView" class="login" hidden aria-label="ورود به سامانه">
+  <form id="loginForm" class="login-card" novalidate>
+    <div class="brand-mark" aria-hidden="true">ح</div>
+    <h1>ورود به سامانه حاضری</h1>
+    <p class="muted">ایمیل و رمز عبور حساب مدیر را وارد کنید.</p>
+    <label class="field"><span>ایمیل</span><input class="input" name="email" type="email" dir="ltr" autocomplete="username" required></label>
+    <label class="field"><span>رمز عبور</span><input class="input" name="password" type="password" dir="ltr" autocomplete="current-password" required></label>
+    <p id="loginErr" class="login-err" role="alert"></p>
+    <button type="submit" id="loginBtn" class="btn primary wide">ورود</button>
+  </form>
+</section>
+
+<div id="appView" class="shell" hidden>
   <aside class="sidebar" aria-label="منوی اصلی">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">ح</div>
@@ -31,7 +43,8 @@
     </div>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot">
-      <p>داده‌ها روی همین دستگاه ذخیره می‌شوند. برای جلوگیری از از دست رفتن، هفته‌وار پشتیبان بگیرید.</p>
+      <p>داده‌ها در Firestore ذخیره می‌شوند و با ورود دوباره در هر دستگاه دیده می‌شوند.</p>
+      <button type="button" class="btn ghost sm" data-action="logout">خروج از حساب</button>
     </div>
   </aside>
 
@@ -41,6 +54,7 @@
         <h1 id="pageTitle"></h1>
         <p id="pageSub"></p>
       </div>
+      <span id="syncState" class="sync" aria-live="polite"></span>
       <button type="button" class="icon-btn" id="themeBtn" data-action="theme" aria-label="تغییر تم روشن و تاریک"></button>
     </header>
     <main id="main" tabindex="-1"></main>
