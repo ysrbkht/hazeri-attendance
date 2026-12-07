@@ -151,7 +151,7 @@ function makeMonthlyPdf(cls, jy, jm, langMode, inst) {
   inst = inst || {};
   const studentStats = sid => {
     const m = monthStats(cls, jy, jm, sid);
-    return { p: m.p, l: m.l, a: m.a, e: m.e, marked: m.marked, rate: m.rate == null ? 0 : Math.round(m.rate) };
+    return { p: m.p, a: m.a, e: m.e, marked: m.marked, rate: m.rate == null ? 0 : Math.round(m.rate) };
   };
   const isFa = langMode === "fa";
   const L = isFa ? {
@@ -161,8 +161,8 @@ function makeMonthlyPdf(cls, jy, jm, langMode, inst) {
     idx: "ردیف", stuName: "نام شاگرد", father: "نام پدر", examNo: "نمبر امتحان", regNo: "شماره ثبت",
     daysPre: "روزهای ماه ", sum: "جمع", notes: "ملاحظات", sign: "امضای مدرس :",
     sumP: "حاضر", sumA: "غایب", sumE: "رخصت",
-    legP: "حاضر", legL: "تاخیر", legA: "غایب", legE: "رخصت",
-    shL: "ت", shE: "ر", countLbl: "شاگردان :", langTag: "fa-AF"
+    legP: "حاضر", legA: "غایب", legE: "رخصت",
+    shE: "ر", countLbl: "شاگردان :", langTag: "fa-AF"
   } : {
     title: inst.name || "سجل الحضور والغياب",
     sub: "كشف الحضور والغياب الشهري",
@@ -170,8 +170,8 @@ function makeMonthlyPdf(cls, jy, jm, langMode, inst) {
     idx: "م", stuName: "اسم الطالب", father: "اسم الأب", examNo: "رقم الامتحان", regNo: "رقم القيد",
     daysPre: "أيام شهر ", sum: "المجموع", notes: "ملاحظات", sign: "توقيع المدرس :",
     sumP: "حضور", sumA: "غياب", sumE: "إجازة",
-    legP: "حاضر", legL: "متأخر", legA: "غائب", legE: "إجازة",
-    shL: "ت", shE: "إ", countLbl: "الطلاب :", langTag: "ar"
+    legP: "حاضر", legA: "غائب", legE: "إجازة",
+    shE: "إ", countLbl: "الطلاب :", langTag: "ar"
   };
 
   const mName = J_MONTHS[jm - 1];
@@ -306,7 +306,7 @@ function makeMonthlyPdf(cls, jy, jm, langMode, inst) {
 
   // Table Body Rows
   const tp = dense ? 7.5 : 9, mp = dense ? 8 : 9.5, tcol = [C.tp, C.ta, C.tl];
-  const bg = { p: C.bp, l: C.bd, a: C.ba, e: C.bl }, fg = { p: C.tp, l: C.td, a: C.ta, e: C.tl }, sh = { l: L.shL, e: L.shE };
+  const bg = { p: C.bp, a: C.ba, e: C.bl }, fg = { p: C.tp, a: C.ta, e: C.tl }, sh = { e: L.shE };
   for (let r = 0; r < rows; r++) {
     const y = T + 2 * H1 + r * rh, cy = y + rh / 2, s = stu[r];
     const cn = s ? studentStats(s.id) : null;
@@ -321,12 +321,12 @@ function makeMonthlyPdf(cls, jy, jm, langMode, inst) {
       const x = lefts[i0 + i], v = s && (cls.att[d.iso] || {})[s.id];
       cell(x, y, dayW, rh, d.isFri ? C.off : null);
       if (v && fg[v]) {
-        if (v === "l" || v === "e") fillRR(x + 0.45, y + 0.5, dayW - 0.9, rh - 1, Math.min(1, (rh - 1) / 2), bg[v]);
+        if (v === "e") fillRR(x + 0.45, y + 0.5, dayW - 0.9, rh - 1, Math.min(1, (rh - 1) / 2), bg[v]);
         if (v === "p" || v === "a") mark(v, x + dayW / 2, cy, Math.min(dayW, rh) * 0.21, fg[v], 0.5);
         else txt(sh[v], x + dayW / 2, cy, mp, 700, fg[v], "center", "rtl");
       }
     });
-    [any ? (cn.p + cn.l) : "", any ? cn.a : "", any ? cn.e : "", any ? p2 + "%" : ""].forEach((t, i) => {
+    [any ? cn.p : "", any ? cn.a : "", any ? cn.e : "", any ? p2 + "%" : ""].forEach((t, i) => {
       const x = lefts[t0 + i], w = widths[t0 + i];
       cell(x, y, w, rh, ["#F0F9F3", "#FDF1EF", "#FEF7E6", null][i]);
       if (t === "") return;
@@ -348,7 +348,7 @@ function makeMonthlyPdf(cls, jy, jm, langMode, inst) {
   const fy = 201;
   stk(C.cardLn, 0.2, f2(14 * P) + " " + f2((210 - fy + 4.2) * P) + " m " + f2(283 * P) + " " + f2((210 - fy + 4.2) * P) + " l");
   let xc = 283;
-  [["ح", C.tp, C.bp, L.legP], [L.shL, C.td, C.bd, L.legL], ["غ", C.ta, C.ba, L.legA], [L.shE, C.tl, C.bl, L.legE]].forEach(it => {
+  [["ح", C.tp, C.bp, L.legP], ["غ", C.ta, C.ba, L.legA], [L.shE, C.tl, C.bl, L.legE]].forEach(it => {
     fillRR(xc - 4.8, fy - 2.4, 4.8, 4.8, 1.2, it[2]);
     if (it[0] === "ح") mark("p", xc - 2.4, fy, 1.05, it[1], 0.5);
     else if (it[0] === "غ") mark("a", xc - 2.4, fy, 1.05, it[1], 0.5);

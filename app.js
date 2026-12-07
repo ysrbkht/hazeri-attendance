@@ -8,7 +8,7 @@ const ICON = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.7c1.6.9 2.6 2.7 2.9 5.3"/>',
   team: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/>',
+  gear: '<path d="M10.14 4.53 L10.37 1.73 A10.4 10.4 0 0 1 13.63 1.73 L13.86 4.53 A7.7 7.7 0 0 1 15.97 5.40 L18.11 3.59 A10.4 10.4 0 0 1 20.41 5.89 L18.60 8.03 A7.7 7.7 0 0 1 19.47 10.14 L22.27 10.37 A10.4 10.4 0 0 1 22.27 13.63 L19.47 13.86 A7.7 7.7 0 0 1 18.60 15.97 L20.41 18.11 A10.4 10.4 0 0 1 18.11 20.41 L15.97 18.60 A7.7 7.7 0 0 1 13.86 19.47 L13.63 22.27 A10.4 10.4 0 0 1 10.37 22.27 L10.14 19.47 A7.7 7.7 0 0 1 8.03 18.60 L5.89 20.41 A10.4 10.4 0 0 1 3.59 18.11 L5.40 15.97 A7.7 7.7 0 0 1 4.53 13.86 L1.73 13.63 A10.4 10.4 0 0 1 1.73 10.37 L4.53 10.14 A7.7 7.7 0 0 1 5.40 8.03 L3.59 5.89 A10.4 10.4 0 0 1 5.89 3.59 L8.03 5.40 A7.7 7.7 0 0 1 10.14 4.53 Z"/><circle cx="12" cy="12" r="3.1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -17,9 +17,6 @@ const ICON = {
   chevL: '<path d="M15 6l-6 6 6 6"/>',
   down: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
   up: '<path d="M12 21V9M7 14l5-5 5 5M4 3h16"/>',
-  print: '<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/>',
-  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
-  msg: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
@@ -40,15 +37,16 @@ const fv = (form, name) => String(form.elements.namedItem(name)?.value ?? "").tr
 const fields = form => { const o = {}; new FormData(form).forEach((v, k) => { if (typeof v === "string") o[k] = v.trim(); }); return o; };
 const fld = (label, name, value = "", hint = "", type = "text") =>
   `<label class="field"><span>${esc(label)}</span><input class="input${type === "email" || /phone|reg|ex/.test(name) ? " ltr" : ""}" type="${type}" name="${name}" value="${esc(value)}" placeholder="${esc(hint)}" autocomplete="off"></label>`;
+const fmtJ = iso => { const [y, m, d] = isoToJ(iso); return `${fa(d)} ${J_MONTHS[m - 1]} ${fa(y)}`; };
 const genPassword = () => { const c = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < 10; i++) s += c[Math.floor(Math.random() * c.length)]; return s; };
 
 const NAV = {
   dashboard: { label: "داشبورد", short: "داشبورد", title: "داشبورد", sub: "وضعیت حاضری امروز و هشدارها", icon: "home" },
   roll: { label: "حاضری روزانه", short: "حاضری", title: "حاضری روزانه", sub: "ثبت حضور و غیاب شاگردان", icon: "check" },
-  monthly: { label: "گزارش ماهانه", short: "گزارش", title: "گزارش ماهانه", sub: "ماتریس حضور، خروجی CSV و چاپ", icon: "chart" },
+  monthly: { label: "گزارش ماهانه", short: "گزارش", title: "گزارش ماهانه", sub: "ماتریس حضور و خروجی PDF و CSV", icon: "chart" },
   classes: { label: "صنف‌ها و شاگردان", short: "صنف‌ها", title: "صنف‌ها و شاگردان", sub: "ساخت صنف، فهرست و ویرایش شاگردان", icon: "users" },
-  teachers: { label: "معلمان", short: "معلمان", title: "معلمان و دسترسی‌ها", sub: "حساب معلم، صنف‌های مجاز و مجوزها", icon: "team" },
-  settings: { label: "تنظیمات", short: "تنظیمات", title: "تنظیمات مکتب", sub: "هویت مکتب و پشتیبان‌گیری", icon: "gear" }
+  teachers: { label: "مدرسان", short: "مدرسان", title: "مدرسان و دسترسی‌ها", sub: "حساب مدرس، صنف‌های مجاز و مجوزها", icon: "team" },
+  settings: { label: "تنظیمات", short: "تنظیمات", title: "تنظیمات", sub: "مشخصات و پشتیبان‌گیری", icon: "gear" }
 };
 const navItems = () => isAdmin() ? ["dashboard", "roll", "monthly", "classes", "teachers", "settings"] : ["roll", "monthly"];
 const navBtn = (id, bottom) => {
@@ -107,15 +105,15 @@ function confirmBox(title, msg, okText, onOk, danger = false) {
 /* ---------- shared visuals ---------- */
 const segBar = st => {
   if (!st.total) return `<div class="seg-bar"></div>`;
-  const label = `حاضر ${fa(st.p)}، دیرآمده ${fa(st.l)}، غایب ${fa(st.a)}، رخصت ${fa(st.e)}، ثبت‌نشده ${fa(st.u)}`;
-  return `<div class="seg-bar" role="img" aria-label="${esc(label)}">${[["p", st.p], ["l", st.l], ["a", st.a], ["e", st.e], ["u", st.u]].filter(x => x[1]).map(([k, v]) => `<span class="s-${k}" style="flex:${v}"></span>`).join("")}</div>`;
+  const label = `حاضر ${fa(st.p)}، غایب ${fa(st.a)}، رخصت ${fa(st.e)}، ثبت‌نشده ${fa(st.u)}`;
+  return `<div class="seg-bar" role="img" aria-label="${esc(label)}">${[["p", st.p], ["a", st.a], ["e", st.e], ["u", st.u]].filter(x => x[1]).map(([k, v]) => `<span class="s-${k}" style="flex:${v}"></span>`).join("")}</div>`;
 };
-const legend = st => [["p", st.p], ["l", st.l], ["a", st.a], ["e", st.e], ["u", st.u]]
+const legend = st => [["p", st.p], ["a", st.a], ["e", st.e], ["u", st.u]]
   .map(([k, v]) => `<span class="lg"><i class="dot s-${k}"></i>${k === "u" ? "ثبت‌نشده" : STATUS_LABEL[k]} <b>${fa(v)}</b></span>`).join("");
 const emptyState = (title, text, action = "") => `<div class="empty"><div class="empty-ic">${ic("users", 26)}</div><h3>${esc(title)}</h3><p>${esc(text)}</p>${action}</div>`;
 const noClassState = () => isAdmin()
-  ? emptyState("هنوز صنفی ثبت نشده", "برای شروع، اولین صنف مکتب را بسازید.", `<button class="btn primary" data-act="new-class">${ic("plus", 16)} صنف جدید</button>`)
-  : emptyState("صنفی به شما اختصاص داده نشده", "لطفاً از مدیر مکتب بخواهید صنف‌های شما را فعال کند.");
+  ? emptyState("هنوز صنفی ثبت نشده", "برای شروع، اولین صنف را بسازید.", `<button class="btn primary" data-act="new-class">${ic("plus", 16)} صنف جدید</button>`)
+  : emptyState("صنفی به شما اختصاص داده نشده", "لطفاً از مدیر بخواهید صنف‌های شما را فعال کند.");
 const kpi = (label, value) => `<div class="kpi"><span>${esc(label)}</span><b>${value}</b></div>`;
 function dateNav(iso) {
   return `<div class="daynav">
@@ -126,7 +124,7 @@ function dateNav(iso) {
   </div>`;
 }
 function areaChart(points, W = 600) {
-  const H = W < 420 ? 210 : 250, PL = 24, PR = 46, T = 22, B = 30, n = points.length;
+  const H = W < 420 ? 220 : 260, PL = 24, PR = 46, T = 22, B = 42, n = points.length;
   const x = i => PL + (W - PL - PR) * (n === 1 ? 0.5 : 1 - i / (n - 1)); // right-to-left time axis
   const y = v => T + (H - T - B) * (1 - v / 100);
   const pts = points.map((p, i) => (p.v == null ? null : [x(i), y(p.v)]));
@@ -136,11 +134,13 @@ function areaChart(points, W = 600) {
   const grid = [0, 50, 100].map(v => `<line x1="${PL}" x2="${W - PR}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${W - PR + 8}" y="${y(v) + 4}" class="gt" text-anchor="start">${fa(v)}٪</text>`).join("");
   const lastIdx = pts.map((p, i) => (p ? i : -1)).filter(i => i >= 0).pop();
   const r = W < 420 ? 3.5 : 4.5;
-  const dots = pts.map((p, i) => (p ? `<circle cx="${p[0]}" cy="${p[1]}" r="${i === lastIdx ? r + 1.5 : r}" class="gd${i === lastIdx ? " last" : ""}"><title>${esc(fmtDateShort(points[i].iso))}: ${pct(points[i].v)}</title></circle>` : "")).join("");
+  const dots = pts.map((p, i) => (p ? `<circle cx="${p[0]}" cy="${p[1]}" r="${i === lastIdx ? r + 1.5 : r}" class="gd${i === lastIdx ? " last" : ""}"><title>${esc("هفتهٔ " + fmtDateShort(points[i].iso))}: ${pct(points[i].v)}</title></circle>` : "")).join("");
   const val = lastIdx != null && lastIdx >= 0 ? `<text x="${pts[lastIdx][0]}" y="${pts[lastIdx][1] - 12}" class="gv" text-anchor="middle">${pct(points[lastIdx].v)}</text>` : "";
-  const step = W < 420 ? 3 : 2;
-  const labels = points.map((p, i) => ((n - 1 - i) % step === 0 ? `<text x="${x(i)}" y="${H - 8}" class="gx" text-anchor="middle">${fa(isoToJ(p.iso)[2])}</text>` : "")).join("");
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="روند حضور ۱۴ روزه"><defs><linearGradient id="fillG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".3"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#fillG)"/><path d="${path}" class="gp"/>${dots}${val}${labels}</svg>`;
+  const labels = points.map((p, i) => {
+    const [, jm, jd] = isoToJ(p.iso), prev = i ? isoToJ(points[i - 1].iso)[1] : 0;
+    return `<text x="${x(i)}" y="${H - 20}" class="gx" text-anchor="middle">${fa(jd)}</text>` + (jm !== prev ? `<text x="${x(i)}" y="${H - 6}" class="gx sub" text-anchor="middle">${J_MONTHS[jm - 1]}</text>` : "");
+  }).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="روند هفتگی حضور"><defs><linearGradient id="fillG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".3"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#fillG)"/><path d="${path}" class="gp"/>${dots}${val}${labels}</svg>`;
 }
 let chartData = null;
 function fitCharts() {
@@ -162,12 +162,12 @@ function vDashboard() {
   cls.forEach(c => c.students.forEach(s => { if (statusOf(c, iso, s.id) === "a") absent.push({ c, s }); }));
   const trend = [];
   chartData = trend;
-  for (let i = 13; i >= 0; i--) { const d = stepISO(iso, -i); trend.push({ iso: d, v: sumStats(cls, d).rate }); }
+  trend.push(...weeklyTrend(cls, iso, 8));
 
   const cards = cls.map(c => {
     const d = dayStats(c, iso), done = c.students.length && d.u === 0;
     return `<article class="cls-card">
-      <header><div><h3>${esc(c.name)}</h3><p>${esc(c.teacher || "معلم ثبت نشده")}</p></div>${done ? '<span class="tag ok">تکمیل</span>' : `<span class="tag">${fa(d.marked)} از ${fa(d.total)}</span>`}</header>
+      <header><div><h3>${esc(c.name)}</h3><p>${esc(c.teacher || "مدرس ثبت نشده")}</p></div>${done ? '<span class="tag ok">تکمیل</span>' : `<span class="tag">${fa(d.marked)} از ${fa(d.total)}</span>`}</header>
       ${segBar(d)}
       <footer><span class="tally"><b class="t-p">${fa(d.p)}</b> حاضر · <b class="t-a">${fa(d.a)}</b> غایب</span><button class="btn sm" data-act="open-roll" data-cid="${c.id}">ثبت حاضری</button></footer>
     </article>`;
@@ -201,7 +201,7 @@ function vDashboard() {
     </section>
     <div class="grid-2">
       <section class="card">
-        <div class="card-h"><div><h2>روند ۱۴ روزه</h2><p class="muted small">درصد حضور در همه صنف‌ها</p></div></div>
+        <div class="card-h"><div><h2>روند هفتگی</h2><p class="muted small">میانگین درصد حضور در همه صنف‌ها، ۸ هفتهٔ اخیر</p></div></div>
         <div class="chart-box">${areaChart(trend)}</div>
       </section>
       <section class="card">
@@ -240,7 +240,7 @@ function rollList() {
   if (!c) return "";
   const iso = S.date, locked = dateLocked(iso);
   if (!c.students.length) {
-    return emptyState("این صنف شاگرد ندارد", isAdmin() ? "از بخش صنف‌ها و شاگردان، شاگرد اضافه کنید." : "مدیر مکتب باید فهرست شاگردان را تکمیل کند.",
+    return emptyState("این صنف شاگرد ندارد", isAdmin() ? "از بخش صنف‌ها و شاگردان، شاگرد اضافه کنید." : "مدیر باید فهرست شاگردان را تکمیل کند.",
       isAdmin() ? '<button class="btn primary" data-view="classes">افزودن شاگرد</button>' : "");
   }
   const q = S.roll.q.trim().toLowerCase();
@@ -257,19 +257,17 @@ function vRoll() {
   const c = activeClass();
   if (!c) return noClassState();
   const iso = S.date, locked = dateLocked(iso), st = dayStats(c, iso);
-  const filters = [["all", "همه", st.total], ["u", "ثبت‌نشده", st.u], ["p", "حاضر", st.p], ["l", "دیرآمده", st.l], ["a", "غایب", st.a], ["e", "رخصت", st.e]];
+  const filters = [["all", "همه", st.total], ["u", "ثبت‌نشده", st.u], ["p", "حاضر", st.p], ["a", "غایب", st.a], ["e", "رخصت", st.e]];
   return `
     <div class="toolbar">${dateNav(iso)}
       <div class="row-gap roll-actions">
         <button class="btn" data-act="mark-all" ${locked || !st.u ? "disabled" : ""}>${ic("check", 15)} حاضر کردن بقیه</button>
-        <button class="btn ghost" data-act="copy-prev" ${locked ? "disabled" : ""}>${ic("copy", 15)} کپی روز قبل</button>
-        <button class="btn ghost" data-act="copy-absent">${ic("msg", 15)} متن غایبان</button>
       </div>
     </div>
     ${locked ? `<div class="notice">${ic("lock", 16)} ثبت این تاریخ فقط برای امروز مجاز است.</div>` : ""}
     <section class="roll-card">
       <div class="roll-top">
-        <div><h2>${esc(c.name)}</h2><p>${esc(c.teacher || "معلم ثبت نشده")}${c.time ? " · " + esc(fa(c.time)) : ""}${c.subject ? " · " + esc(c.subject) : ""}</p></div>
+        <div><h2>${esc(c.name)}</h2><p>${esc(c.teacher || "مدرس ثبت نشده")}${c.time ? " · " + esc(fa(c.time)) : ""}${c.subject ? " · " + esc(c.subject) : ""}</p></div>
         <div class="roll-count"><b>${fa(st.marked)}</b><span>از ${fa(st.total)}</span></div>
       </div>
       ${segBar(st)}
@@ -296,39 +294,38 @@ function vMonthly() {
       const v = statusOf(c, d.iso, s.id);
       return `<td><span class="cell ${v ? "c-" + v : "c-u"}" title="${v ? STATUS_LABEL[v] : "ثبت‌نشده"}">${v ? STATUS_SYM[v] : "·"}</span></td>`;
     }).join("");
-    return `<tr><th class="name">${fa(i + 1)}. ${esc(s.name)}</th>${cells}<td>${fa(m.p)}</td><td>${fa(m.l)}</td><td>${fa(m.a)}</td><td>${fa(m.e)}</td><td><b>${pct(m.rate)}</b></td></tr>`;
+    return `<tr><th class="name">${fa(i + 1)}. ${esc(s.name)}</th>${cells}<td>${fa(m.p)}</td><td>${fa(m.a)}</td><td>${fa(m.e)}</td><td><b>${pct(m.rate)}</b></td></tr>`;
   }).join("");
   return `
-    <div class="toolbar no-print">
+    <div class="toolbar">
       <div class="monthnav">
         <button class="ibtn" data-act="month-prev" aria-label="ماه قبل">${ic("chevR", 18)}</button>
         <strong>${J_MONTHS[jm - 1]} ${fa(jy)}</strong>
         <button class="ibtn" data-act="month-next" aria-label="ماه بعد">${ic("chevL", 18)}</button>
       </div>
       <div class="row-gap export-actions">
-        ${canExport() ? `<button class="btn primary" data-act="pdf-fa">${ic("file", 16)} PDF رسمی (فارسی)</button><button class="btn primary" data-act="pdf-ar">${ic("file", 16)} PDF (كشف الحضور)</button><button class="btn" data-act="csv">${ic("down", 16)} CSV</button><button class="btn ghost" data-act="print">${ic("print", 16)} چاپ</button>` : '<span class="tag">خروجی برای این حساب بسته است</span>'}
+        ${canExport() ? `<button class="btn primary" data-act="pdf-fa">${ic("file", 16)} PDF رسمی (فارسی)</button><button class="btn primary" data-act="pdf-ar">${ic("file", 16)} PDF (كشف الحضور)</button><button class="btn" data-act="csv">${ic("down", 16)} CSV</button>` : '<span class="tag">خروجی برای این حساب بسته است</span>'}
       </div>
     </div>
     <section class="kpis">
       ${kpi("حاضر", fa(totals.p))}
-      ${kpi("دیرآمده", fa(totals.l))}
       ${kpi("غایب", fa(totals.a))}
       ${kpi("رخصت", fa(totals.e))}
       ${kpi("نرخ حضور ماه", pct(totals.rate))}
     </section>
-    <section class="card print-area">
-      <div class="print-head"><div><strong>${esc(S.data.inst.name)}</strong><span>${esc(c.name)} · معلم: ${esc(c.teacher || "—")} · ${J_MONTHS[jm - 1]} ${fa(jy)}</span></div></div>
+    <section class="card">
+      <div class="month-head"><div><strong>${esc(S.data.inst.name)}</strong><span>${esc(c.name)} · مدرس: ${esc(c.teacher || "—")} · ${J_MONTHS[jm - 1]} ${fa(jy)}</span></div></div>
       ${c.students.length ? `<div class="matrix-wrap"><table class="matrix">
-        <thead><tr><th class="name">نام شاگرد</th>${head}<th title="حاضر">ح</th><th title="دیرآمده">د</th><th title="غایب">غ</th><th title="رخصت">ر</th><th>نرخ</th></tr></thead>
+        <thead><tr><th class="name">نام شاگرد</th>${head}<th title="حاضر">ح</th><th title="غایب">غ</th><th title="رخصت">ر</th><th>نرخ</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
-        <p class="legend-note">ح: حاضر · د: دیرآمده · غ: غایب · ر: رخصت · ·: ثبت‌نشده</p>`
+        <p class="legend-note">ح: حاضر · غ: غایب · ر: رخصت · ·: ثبت‌نشده</p>`
         : emptyState("این صنف شاگرد ندارد", "از بخش صنف‌ها و شاگردان، شاگرد اضافه کنید.")}
     </section>`;
 }
 
 function vClasses() {
   const c = activeClass();
-  const list = S.data.classes.map(x => `<button type="button" class="pick${c && x.id === c.id ? " active" : ""}" data-act="pick-class" data-cid="${x.id}"><strong>${esc(x.name)}</strong><small>${esc(x.teacher || "بدون معلم")} · ${fa(x.students.length)} شاگرد</small></button>`).join("");
+  const list = S.data.classes.map(x => `<button type="button" class="pick${c && x.id === c.id ? " active" : ""}" data-act="pick-class" data-cid="${x.id}"><strong>${esc(x.name)}</strong><small>${esc(x.teacher || "بدون مدرس")} · ${fa(x.students.length)} شاگرد</small></button>`).join("");
   const side = `<section class="card">
     <div class="card-h"><h2>صنف‌ها</h2><button class="btn sm primary" data-act="new-class">${ic("plus", 15)} صنف</button></div>
     ${list || '<p class="muted">هنوز صنفی نیست.</p>'}
@@ -348,7 +345,7 @@ function vClasses() {
     <div>
       <section class="card">
         <div class="card-h">
-          <div><h2>${esc(c.name)}</h2><p class="muted small">${esc(c.teacher || "معلم ثبت نشده")} · ${esc(c.time || "زمان درس ثبت نشده")}${c.subject ? " · " + esc(c.subject) : ""}</p></div>
+          <div><h2>${esc(c.name)}</h2><p class="muted small">${esc(c.teacher || "مدرس ثبت نشده")} · ${esc(c.time || "زمان درس ثبت نشده")}${c.subject ? " · " + esc(c.subject) : ""}</p></div>
           <div class="row-gap"><button class="btn sm ghost" data-act="edit-class">${ic("edit", 15)} ویرایش صنف</button><button class="btn sm danger" data-act="del-class">${ic("trash", 15)} حذف صنف</button></div>
         </div>
         <div class="card-h">
@@ -362,7 +359,7 @@ function vClasses() {
 }
 
 function vTeachers() {
-  if (S.teachers === null) { loadTeachers(); return '<div class="card center muted">در حال بارگذاری معلمان…</div>'; }
+  if (S.teachers === null) { loadTeachers(); return '<div class="card center muted">در حال بارگذاری مدرسان…</div>'; }
   const cls = S.data.classes, active = S.teachers.filter(t => t.active !== false).length;
   const cards = S.teachers.map(t => {
     const names = (t.classIds || []).map(id => cls.find(c => c.id === id)?.name).filter(Boolean);
@@ -384,27 +381,53 @@ function vTeachers() {
   return `
     <div class="toolbar">
       <div class="row-gap"><span class="tag">کل: ${fa(S.teachers.length)}</span><span class="tag ok">فعال: ${fa(active)}</span></div>
-      <button class="btn primary" data-act="new-teacher">${ic("plus", 16)} معلم جدید</button>
+      <button class="btn primary" data-act="new-teacher">${ic("plus", 16)} مدرس جدید</button>
     </div>
     ${S.teachers.length ? `<div class="teacher-grid">${cards}</div>`
-      : emptyState("هنوز معلمی ثبت نشده", "برای هر معلم یک حساب جدا با صنف‌های مشخص بسازید.", '<button class="btn primary" data-act="new-teacher">ساخت اولین حساب</button>')}`;
+      : emptyState("هنوز مدرسی ثبت نشده", "برای هر مدرس یک حساب جدا با صنف‌های مشخص بسازید.", '<button class="btn primary" data-act="new-teacher">ساخت اولین حساب</button>')}`;
 }
 
+function monthOptions(h, pickLast) {
+  const [fy, fm] = isoToJ(h.first), [ly, lm] = isoToJ(h.last);
+  const opts = [];
+  for (let t = fy * 12 + fm - 1; t <= ly * 12 + lm - 1; t++) {
+    const jy = Math.floor(t / 12), jm = (t % 12) + 1;
+    opts.push(`<option value="${jy}-${jm}"${t === (pickLast ? ly * 12 + lm - 1 : fy * 12 + fm - 1) ? " selected" : ""}>${J_MONTHS[jm - 1]} ${fa(jy)}</option>`);
+  }
+  return opts.join("");
+}
 function vSettings() {
+  const h = historyInfo(S.data);
+  const range = h.first
+    ? `<div class="range-box">
+        <div><span>اولین روز ثبت</span><b>${esc(fmtJ(h.first))}</b></div>
+        <div class="arrow">${ic("chevL", 18)}</div>
+        <div><span>آخرین روز ثبت</span><b>${esc(fmtJ(h.last))}</b></div>
+      </div>
+      <p class="muted small">${fa(h.days)} روز · ${fa(h.records)} ثبت حاضری · ${fa(h.classes)} صنف · ${fa(h.students)} شاگرد</p>`
+    : '<p class="muted">هنوز حاضری ثبت نشده است. پشتیبان فقط صنف‌ها و شاگردان را شامل می‌شود.</p>';
   return `
     <div class="split">
       <section class="card">
-        <h2>هویت مکتب</h2>
+        <h2>مشخصات</h2>
         <form id="instForm" class="form">
-          ${fld("نام مکتب", "instName", S.data.inst.name)}
+          ${fld("نام", "instName", S.data.inst.name)}
           ${fld("توضیح کوتاه", "instSub", S.data.inst.sub)}
           <div><button class="btn primary" type="submit">ذخیره تنظیمات</button></div>
         </form>
       </section>
       <section class="card">
         <h2>پشتیبان و بازیابی</h2>
-        <p class="muted">همه صنف‌ها، شاگردان و سوابق حاضری در یک فایل. هفته‌وار یک نسخه نگه دارید.</p>
-        <div class="row-gap"><button class="btn primary" data-act="backup">${ic("down", 16)} دانلود پشتیبان</button><button class="btn" data-act="restore">${ic("up", 16)} بازیابی از فایل</button></div>
+        ${range}
+        <p class="muted small">پشتیبان کامل همهٔ صنف‌ها، شاگردان و سوابق حاضری را از اولین روز ثبت تا آخرین روز در یک فایل نگه می‌دارد.</p>
+        <div class="row-gap"><button class="btn primary" data-act="backup">${ic("down", 16)} دانلود پشتیبان کامل</button><button class="btn" data-act="restore">${ic("up", 16)} بازیابی از فایل</button></div>
+        <hr class="sep">
+        <h3 class="sub-h">خروجی CSV سوابق حاضری</h3>
+        ${h.first ? `<div class="range-pick">
+          <label class="field"><span>از ماه</span><select class="input" id="csvFrom">${monthOptions(h, false)}</select></label>
+          <label class="field"><span>تا ماه</span><select class="input" id="csvTo">${monthOptions(h, true)}</select></label>
+          <button class="btn" data-act="csv-all">${ic("down", 16)} دانلود CSV</button>
+        </div>` : '<p class="muted small">پس از ثبت اولین حاضری فعال می‌شود.</p>'}
       </section>
     </div>`;
 }
@@ -422,7 +445,7 @@ function render() {
   $("#pageSub").textContent = cur.sub;
   $("#meAv").textContent = initial(S.profile?.name || "م");
   $("#meName").textContent = S.profile?.name || "کاربر";
-  $("#meRole").textContent = isAdmin() ? "مدیر مکتب" : "معلم";
+  $("#meRole").textContent = isAdmin() ? "مدیر" : "مدرس";
   $("#nav").innerHTML = nav.map(id => navBtn(id, false)).join("");
   $("#bnav").innerHTML = nav.map(id => navBtn(id, true)).join("");
   const pick = $("#classPick");
@@ -460,27 +483,6 @@ function markAllPresent() {
   render();
   toast(`${fa(n)} شاگرد حاضر ثبت شد.`, "ok");
 }
-function copyPrevDay() {
-  const c = activeClass();
-  if (!c || dateLocked(S.date)) return;
-  let d = stepISO(S.date, -1), src = null;
-  for (let i = 0; i < 14 && !src; i++) {
-    if (c.att[d] && Object.keys(c.att[d]).length) src = d; else d = stepISO(d, -1);
-  }
-  if (!src) { toast("در ۱۴ روز گذشته حاضری ثبت نشده است.", "bad"); return; }
-  c.att[S.date] = { ...c.att[src] };
-  addAudit("کپی از روز قبل", `${c.name} از ${fmtDateShort(src)}`);
-  markDirty({ cls: c.id });
-  render();
-  toast(`حاضری از ${fmtDateShort(src)} کپی شد.`, "ok");
-}
-function absentSummary() {
-  const c = activeClass();
-  if (!c) return "";
-  const abs = c.students.filter(s => statusOf(c, S.date, s.id) === "a");
-  if (!abs.length) return `در تاریخ ${fmtDateFa(S.date)} همه شاگردان ${c.name} حاضر بوده‌اند.`;
-  return `لیست غایبین ${c.name}\n${fmtDateFa(S.date)}\n\n` + abs.map((s, i) => `${fa(i + 1)}. ${s.name}${s.father ? " (" + s.father + ")" : ""}`).join("\n") + `\n\nمجموع: ${fa(abs.length)} نفر — ${S.data.inst.name}`;
-}
 async function copyText(text, okMsg) {
   try { await navigator.clipboard.writeText(text); toast(okMsg, "ok"); }
   catch (e) { toast("کپی انجام نشد؛ متن را دستی انتخاب کنید.", "bad"); }
@@ -489,7 +491,7 @@ async function copyText(text, okMsg) {
 /* ---------- classes and students ---------- */
 function classForm(c) {
   const isNew = !c;
-  const body = fld("نام صنف *", "name", c?.name, "مثلاً: صنف دهم الف") + fld("نام معلم", "teacher", c?.teacher) + fld("زمان درس", "time", c?.time, "۸:۰۰ تا ۹:۳۰") + fld("مضمون", "subject", c?.subject);
+  const body = fld("نام صنف *", "name", c?.name, "مثلاً: صنف دهم الف") + fld("نام مدرس", "teacher", c?.teacher) + fld("زمان درس", "time", c?.time, "۸:۰۰ تا ۹:۳۰") + fld("مضمون", "subject", c?.subject);
   openModal(isNew ? "صنف جدید" : "ویرایش صنف", body, {
     onSave: f => {
       const v = fields(f);
@@ -597,27 +599,27 @@ async function loadTeachers() {
   if (teachersBusy) return;
   teachersBusy = true;
   try { S.teachers = await fetchTeachers(); }
-  catch (e) { console.error(e); S.teachers = []; toast("بارگذاری معلمان انجام نشد.", "bad"); }
+  catch (e) { console.error(e); S.teachers = []; toast("بارگذاری مدرسان انجام نشد.", "bad"); }
   finally { teachersBusy = false; render(); }
 }
 function teacherForm(t) {
   const isNew = !t, classes = S.data.classes;
   const sel = new Set(t ? t.classIds || [] : classes.map(c => c.id));
-  const body = fld("نام معلم *", "name", t?.name) + fld("شماره تماس", "phone", t?.phone) +
+  const body = fld("نام مدرس *", "name", t?.name) + fld("شماره تماس", "phone", t?.phone) +
     (isNew
-      ? fld("ایمیل ورود *", "email", "", "teacher@maktab.af", "email") +
+      ? fld("ایمیل ورود *", "email", "", "teacher@example.com", "email") +
         `<div class="field"><span>رمز عبور اولیه (حداقل ۶ حرف)</span><div class="row-gap"><input class="input ltr" name="password" value="${genPassword()}" autocomplete="off"><button type="button" class="btn sm ghost" data-act="gen-pw">تولید</button></div></div>`
       : `<p class="muted small" dir="ltr">ایمیل: ${esc(t.email)}</p>`) +
     `<div class="field"><span>صنف‌های مجاز</span><div class="chips">${classes.map(c => `<label class="chip"><input type="checkbox" name="classIds" value="${c.id}"${sel.has(c.id) ? " checked" : ""}> ${esc(c.name)}</label>`).join("") || '<span class="muted">ابتدا یک صنف بسازید.</span>'}</div></div>
      <div class="field"><span>مجوزها</span><div class="chips">
-       <label class="chip"><input type="checkbox" name="canExport"${!t || t.canExport !== false ? " checked" : ""}> خروجی CSV و چاپ</label>
+       <label class="chip"><input type="checkbox" name="canExport"${!t || t.canExport !== false ? " checked" : ""}> خروجی PDF و CSV</label>
        <label class="chip"><input type="checkbox" name="onlyToday"${t?.onlyToday ? " checked" : ""}> فقط ثبت امروز</label>
      </div></div>`;
-  openModal(isNew ? "حساب معلم جدید" : "ویرایش معلم", body, {
+  openModal(isNew ? "حساب مدرس جدید" : "ویرایش مدرس", body, {
     wide: true, onSave: f => {
       const fd = new FormData(f);
       const name = String(fd.get("name") || "").trim();
-      if (!name) { toast("نام معلم را وارد کنید.", "bad"); return false; }
+      if (!name) { toast("نام مدرس را وارد کنید.", "bad"); return false; }
       const perms = { canExport: fd.has("canExport"), onlyToday: fd.has("onlyToday") };
       const classIds = fd.getAll("classIds");
       const phone = String(fd.get("phone") || "").trim();
@@ -633,8 +635,8 @@ function teacherForm(t) {
         .then(created => {
           S.teachers = [created, ...(S.teachers || [])];
           render();
-          const text = `سامانه حاضری ${S.data.inst.name}\nمعلم محترم: ${name}\nایمیل: ${email}\nرمز عبور: ${password}`;
-          openModal("حساب معلم ساخته شد", `<p class="muted">این مشخصات را برای معلم بفرستید و بعد از ورود، رمز را تغییر دهد.</p><textarea class="input area" rows="5" readonly>${esc(text)}</textarea>`, {});
+          const text = `سامانه حاضری ${S.data.inst.name}\nمدرس محترم: ${name}\nایمیل: ${email}\nرمز عبور: ${password}`;
+          openModal("حساب مدرس ساخته شد", `<p class="muted">این مشخصات را برای مدرس بفرستید و بعد از ورود، رمز را تغییر دهد.</p><textarea class="input area" rows="5" readonly>${esc(text)}</textarea>`, {});
           const btn = document.createElement("button");
           btn.type = "button"; btn.className = "btn primary"; btn.textContent = "کپی مشخصات";
           btn.addEventListener("click", () => copyText(text, "مشخصات کپی شد."));
@@ -666,11 +668,11 @@ function exportCsv() {
   if (!c) return;
   if (!canExport()) { toast("خروجی برای این حساب بسته است.", "bad"); return; }
   const { jy, jm } = S.month, days = monthDays(jy, jm);
-  const rows = [["ردیف", "نام", "نام پدر", "شماره اساس", ...days.map(d => d.jd), "حاضر", "دیرآمده", "غایب", "رخصت", "نرخ %"]];
+  const rows = [["ردیف", "نام", "نام پدر", "شماره اساس", ...days.map(d => d.jd), "حاضر", "غایب", "رخصت", "نرخ %"]];
   c.students.forEach((s, i) => {
     const m = monthStats(c, jy, jm, s.id);
     const cells = days.map(d => (d.iso > S.today ? "" : (statusOf(c, d.iso, s.id) ? STATUS_SYM[statusOf(c, d.iso, s.id)] : "-")));
-    rows.push([i + 1, s.name, s.father, s.reg, ...cells, m.p, m.l, m.a, m.e, m.rate == null ? "" : Math.round(m.rate)]);
+    rows.push([i + 1, s.name, s.father, s.reg, ...cells, m.p, m.a, m.e, m.rate == null ? "" : Math.round(m.rate)]);
   });
   const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
   download(`hazeri-${c.name}-${jy}-${pad2(jm)}.csv`, csv, "text/csv;charset=utf-8");
@@ -704,8 +706,76 @@ async function exportPdf(lang) {
     toast(`گزارش PDF ماه ${J_MONTHS[jm - 1]} آماده و دانلود شد.`, "ok");
   } catch (e) {
     console.error(e);
-    toast("ساخت PDF انجام نشد؛ اتصال اینترنت را بررسی کنید یا از دکمه چاپ استفاده کنید.", "bad");
+    toast("ساخت PDF انجام نشد؛ اتصال اینترنت را بررسی کنید و دوباره امتحان کنید.", "bad");
   } finally { pdfBusy = false; }
+}
+function downloadBackup() {
+  const h = historyInfo(S.data), t = todayISO();
+  download(`hazeri-backup-${h.first || t}_to_${h.last || t}.json`, JSON.stringify(buildBackup(S.data), null, 2), "application/json;charset=utf-8");
+}
+/* every recorded mark between two months (inclusive), one row per student and day */
+function exportAllCsv() {
+  const h = historyInfo(S.data);
+  if (!h.first) { toast("هنوز حاضری ثبت نشده است.", "bad"); return; }
+  const [fy, fm] = $("#csvFrom").value.split("-").map(Number), [ty, tm] = $("#csvTo").value.split("-").map(Number);
+  const from = jToISO(fy, fm, 1), to = jToISO(ty, tm, jMonthLen(ty, tm));
+  if (from > to) { toast("ماه شروع باید پیش از ماه پایان باشد.", "bad"); return; }
+  const jstr = iso => { const [y, m, d] = isoToJ(iso); return `${y}/${pad2(m)}/${pad2(d)}`; };
+  const rows = [["صنف", "نام شاگرد", "نام پدر", "شماره اساس", "تاریخ شمسی", "تاریخ میلادی", "روز", "وضعیت", "یادداشت روز"]];
+  S.data.classes.forEach(c => {
+    const known = new Map(c.students.map(s => [s.id, s]));
+    Object.keys(c.att).filter(iso => iso >= from && iso <= to).sort().forEach(iso => {
+      const day = c.att[iso], ids = Object.keys(day);
+      const order = c.students.map(s => s.id).filter(id => day[id]).concat(ids.filter(id => !known.has(id)));
+      order.forEach(id => {
+        const s = known.get(id);
+        rows.push([c.name, s ? s.name : "(شاگرد حذف‌شده)", s ? s.father : "", s ? s.reg : "", jstr(iso), iso, J_DAYS[(gDow(iso) + 1) % 7], STATUS_LABEL[day[id]] || "", c.dayNotes[iso] || ""]);
+      });
+    });
+  });
+  if (rows.length === 1) { toast("در این بازه حاضری ثبت نشده است.", "bad"); return; }
+  const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  download(`hazeri-attendance-${from}_to_${to}.csv`, csv, "text/csv;charset=utf-8");
+  toast(`${fa(rows.length - 1)} ردیف حاضری دانلود شد.`, "ok");
+}
+function applyRestore(next, mode) {
+  const before = S.data.classes.length;
+  S.data = mode === "merge" ? mergeData(S.data, next) : next;
+  if (!S.data.classes.some(c => c.id === S.data.activeId)) S.data.activeId = S.data.classes[0]?.id || null;
+  const h = historyInfo(S.data);
+  addAudit("بازیابی پشتیبان", `${mode === "merge" ? "ادغام" : "جایگزینی"} · ${fa(S.data.classes.length)} صنف · ${fa(h.records)} ثبت`);
+  // every class is written, so the cloud copy of these classes is not merged back over the restored one
+  S.data.classes.forEach(c => S.dirtyClasses.add(c.id));
+  markDirty({ meta: true });
+  render();
+  toast(mode === "merge" ? "اطلاعات فایل با اطلاعات فعلی ادغام شد." : "اطلاعات بازیابی شد.", "ok");
+}
+function restorePreview(next, fileName, exportedAt) {
+  const cur = historyInfo(S.data), inc = historyInfo(next);
+  const line = h => h.first
+    ? `از ${esc(fmtJ(h.first))} تا ${esc(fmtJ(h.last))} · ${fa(h.days)} روز · ${fa(h.records)} ثبت`
+    : "بدون سابقهٔ حاضری";
+  const box = (title, h) => `<div class="rv-box"><strong>${title}</strong><span>${line(h)}</span><small>${fa(h.classes)} صنف · ${fa(h.students)} شاگرد</small></div>`;
+  const curIds = new Set(next.classes.map(c => c.id));
+  const idNote = S.data.classes.length && S.data.classes.some(c => !curIds.has(c.id))
+    ? '<p class="notice warn-n">صنف‌های فعلی که در فایل نیستند، در حالت جایگزینی حذف می‌شوند و دسترسی مدرسان به آن‌ها باید دوباره تنظیم شود.</p>' : "";
+  const when = exportedAt ? ` · تهیه‌شده در ${esc(fmtJ(exportedAt.slice(0, 10)))}` : "";
+  openModal("بازیابی پشتیبان", `
+    <p class="muted small" dir="auto">${esc(fileName)}${when}</p>
+    <div class="rv-grid">${box("داخل فایل", inc)}${box("اطلاعات فعلی", cur)}</div>
+    <div class="field"><span>روش بازیابی</span>
+      <label class="radio"><input type="radio" name="mode" value="replace" checked><div><b>جایگزینی کامل</b><small>اطلاعات فعلی با محتوای فایل عوض می‌شود.</small></div></label>
+      <label class="radio"><input type="radio" name="mode" value="merge"><div><b>ادغام</b><small>اطلاعات فعلی می‌ماند و صنف‌ها، شاگردان و روزهای فایل به آن افزوده می‌شود؛ اگر برای یک شاگرد و روز در هر دو ثبت باشد، فایل ملاک است.</small></div></label>
+    </div>
+    <label class="chip"><input type="checkbox" name="safety" checked> پیش از بازیابی، نسخهٔ پشتیبان اطلاعات فعلی هم دانلود شود</label>
+    ${idNote}`, {
+    saveText: "بازیابی", wide: true, onSave: f => {
+      const mode = new FormData(f).get("mode") === "merge" ? "merge" : "replace";
+      if (f.elements.namedItem("safety").checked && S.data.classes.length) downloadBackup();
+      applyRestore(next, mode);
+      return true;
+    }
+  });
 }
 function pickRestore() {
   const input = document.createElement("input");
@@ -716,17 +786,13 @@ function pickRestore() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      let next;
-      try { next = normalizeData(JSON.parse(reader.result)); if (!Array.isArray(next.classes)) throw new Error("bad"); }
+      let next, meta = null;
+      try { next = parseBackup(reader.result); meta = JSON.parse(reader.result); }
       catch (e) { toast("فایل پشتیبان نامعتبر است.", "bad"); return; }
-      confirmBox("بازیابی پشتیبان", "اطلاعات فعلی با این فایل جایگزین می‌شود. ادامه می‌دهید؟", "بازیابی", () => {
-        next.activeId = next.classes[0]?.id || null;
-        S.data = next;
-        markDirty({ meta: true });
-        render();
-        toast("اطلاعات بازیابی شد.", "ok");
-      }, true);
+      if (!next.classes.length) { toast("این فایل هیچ صنفی ندارد و بازیابی نمی‌شود.", "bad"); return; }
+      restorePreview(next, file.name, meta && meta.app === BACKUP_APP && typeof meta.exportedAt === "string" ? meta.exportedAt : "");
     };
+    reader.onerror = () => toast("خواندن فایل ممکن نشد.", "bad");
     reader.readAsText(file);
   });
   input.click();
@@ -749,14 +815,11 @@ const ACT = {
   status: el => setStatusAct(el.dataset.sid, el.dataset.v),
   filter: el => { S.roll.filter = el.dataset.f; render(); },
   "mark-all": markAllPresent,
-  "copy-prev": copyPrevDay,
-  "copy-absent": () => copyText(absentSummary(), "متن غایبان کپی شد."),
   "month-prev": () => { S.month = shiftMonth(S.month.jy, S.month.jm, -1); render(); },
   "month-next": () => { S.month = shiftMonth(S.month.jy, S.month.jm, 1); render(); },
   csv: exportCsv,
   "pdf-fa": () => exportPdf("fa"),
   "pdf-ar": () => exportPdf("ar"),
-  print: () => window.print(),
   "pick-class": el => { S.data.activeId = el.dataset.cid; render(); },
   "new-class": () => classForm(null),
   "edit-class": () => classForm(activeClass()),
@@ -768,9 +831,10 @@ const ACT = {
   "new-teacher": () => teacherForm(null),
   "edit-teacher": el => teacherForm(S.teachers?.find(x => x.id === el.dataset.tid)),
   "toggle-teacher": el => toggleTeacher(el.dataset.tid),
-  "reset-pw": el => { sendReset(el.dataset.email).then(() => toast("لینک تغییر رمز به ایمیل معلم ارسال شد.", "ok")).catch(e => toast(errMsg(e), "bad")); },
+  "reset-pw": el => { sendReset(el.dataset.email).then(() => toast("لینک تغییر رمز به ایمیل مدرس ارسال شد.", "ok")).catch(e => toast(errMsg(e), "bad")); },
   "gen-pw": el => { el.closest("form").elements.namedItem("password").value = genPassword(); },
-  backup: () => download(`hazeri-backup-${todayISO()}.json`, JSON.stringify(S.data, null, 2), "application/json;charset=utf-8"),
+  backup: downloadBackup,
+  "csv-all": exportAllCsv,
   restore: pickRestore
 };
 
@@ -804,7 +868,7 @@ function bindEvents() {
     if (e.target.id !== "instForm") return;
     e.preventDefault();
     const f = e.target;
-    S.data.inst = { name: fv(f, "instName") || "مکتب شما", sub: fv(f, "instSub") };
+    S.data.inst = { name: fv(f, "instName") || DEFAULT_INST.name, sub: fv(f, "instSub") };
     markDirty({ meta: true });
     render();
     toast("تنظیمات ذخیره شد.", "ok");

@@ -13,8 +13,8 @@ const FIREBASE_CONFIG = {
 const FB_CDN = "https://www.gstatic.com/firebasejs/10.14.1/";
 const LOCAL_KEY = "hazeri_v5_cache";
 const THEME_KEY = "hazeri_v5_theme";
-const STATUS_LABEL = { p: "حاضر", l: "دیرآمده", a: "غایب", e: "رخصت" };
-const STATUS_SYM = { p: "ح", l: "د", a: "غ", e: "ر" };
+const STATUS_LABEL = { p: "حاضر", a: "غایب", e: "رخصت" };
+const STATUS_SYM = { p: "ح", a: "غ", e: "ر" };
 const J_MONTHS = ["حمل", "ثور", "جوزا", "سرطان", "اسد", "سنبله", "میزان", "عقرب", "قوس", "جدی", "دلو", "حوت"];
 const J_DAYS = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
 const J_WEEK = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
@@ -83,8 +83,31 @@ const fmtDateFa = iso => { const [jy, jm, jd] = isoToJ(iso); return `${J_DAYS[(g
 const fmtDateShort = iso => { const [, jm, jd] = isoToJ(iso); return `${fa(jd)} ${J_MONTHS[jm - 1]}`; };
 
 /* ---- Data model (same shape as the original payload, version 4) ---- */
+const DEFAULT_INST = { name: "سامانه حاضری", sub: "ثبت حضور شاگردان" };
+/* "late" no longer exists: old records marked late count as present, as they always did in the rate */
+const cleanAtt = att => {
+  const out = {};
+  if (!att || typeof att !== "object") return out;
+  Object.keys(att).forEach(iso => {
+    const day = att[iso];
+    if (!day || typeof day !== "object") return;
+    const d = {};
+    Object.keys(day).forEach(sid => {
+      const v = day[sid] === "l" ? "p" : day[sid];
+      if (v === "p" || v === "a" || v === "e") d[sid] = v;
+    });
+    if (Object.keys(d).length) out[iso] = d;
+  });
+  return out;
+};
+/* the old placeholder name is replaced by the new neutral default; any name the user chose is kept */
+const cleanInst = inst => {
+  const src = inst || {}, i = { ...DEFAULT_INST, ...src };
+  if (i.name === "مکتب شما") { i.name = DEFAULT_INST.name; if (!src.sub || src.sub === "سامانه حاضری") i.sub = DEFAULT_INST.sub; }
+  return { name: String(i.name || DEFAULT_INST.name), sub: String(i.sub ?? "") };
+};
 function emptyData() {
-  return { inst: { name: "مکتب شما", sub: "سامانه حاضری" }, settings: {}, classes: [], activeId: null, auditLog: [] };
+  return { inst: { name: DEFAULT_INST.name, sub: DEFAULT_INST.sub }, settings: {}, classes: [], activeId: null, auditLog: [] };
 }
 function newClass(name) {
   return { id: uid(), name, teacher: "", time: "", subject: "", students: [], att: {}, dayNotes: {} };
@@ -105,7 +128,7 @@ function normalizeClass(c) {
       phone: String(s.phone || ""),
       note: String(s.note || "")
     })),
-    att: c.att && typeof c.att === "object" ? c.att : {},
+    att: cleanAtt(c.att),
     dayNotes: c.dayNotes && typeof c.dayNotes === "object" ? c.dayNotes : {}
   };
 }
@@ -115,7 +138,7 @@ function normalizeData(o) {
   o = o || {};
   const base = emptyData();
   return {
-    inst: { ...base.inst, ...(o.inst || {}) },
+    inst: cleanInst(o.inst),
     settings: { ...base.settings, ...cleanSettings(o.settings) },
     classes: Array.isArray(o.classes) ? o.classes.map(normalizeClass) : [],
     activeId: o.activeId || null,
@@ -123,49 +146,49 @@ function normalizeData(o) {
   };
 }
 
-const statusOf = (c, iso, sid) => (c.att[iso] && c.att[iso][sid]) || "";
+const statusOf = (c, iso, sid) => { const v = (c.att[iso] && c.att[iso][sid]) || ""; return v === "l" ? "p" : v; };
 function setStatus(c, iso, sid, v) {
   c.att[iso] = c.att[iso] || {};
   if (v) c.att[iso][sid] = v; else delete c.att[iso][sid];
 }
 
 function dayStats(c, iso) {
-  const r = { total: c.students.length, p: 0, l: 0, a: 0, e: 0, u: 0, marked: 0, rate: null };
+  const r = { total: c.students.length, p: 0, a: 0, e: 0, u: 0, marked: 0, rate: null };
   c.students.forEach(s => {
     const v = statusOf(c, iso, s.id);
     if (v) r[v]++; else r.u++;
   });
-  r.marked = r.p + r.l + r.a + r.e;
-  r.rate = r.marked ? ((r.p + r.l) / r.marked) * 100 : null;
+  r.marked = r.p + r.a + r.e;
+  r.rate = r.marked ? (r.p / r.marked) * 100 : null;
   return r;
 }
 function sumStats(classes, iso) {
-  const t = { total: 0, p: 0, l: 0, a: 0, e: 0, u: 0, marked: 0, rate: null };
+  const t = { total: 0, p: 0, a: 0, e: 0, u: 0, marked: 0, rate: null };
   classes.forEach(c => {
     const d = dayStats(c, iso);
-    ["total", "p", "l", "a", "e", "u", "marked"].forEach(k => { t[k] += d[k]; });
+    ["total", "p", "a", "e", "u", "marked"].forEach(k => { t[k] += d[k]; });
   });
-  t.rate = t.marked ? ((t.p + t.l) / t.marked) * 100 : null;
+  t.rate = t.marked ? (t.p / t.marked) * 100 : null;
   return t;
 }
 function monthStats(c, jy, jm, sid) {
-  const r = { p: 0, l: 0, a: 0, e: 0, marked: 0, rate: null };
+  const r = { p: 0, a: 0, e: 0, marked: 0, rate: null };
   for (const d of monthDays(jy, jm)) {
     if (d.iso > S.today) break;
     const v = statusOf(c, d.iso, sid);
     if (v) r[v]++;
   }
-  r.marked = r.p + r.l + r.a + r.e;
-  r.rate = r.marked ? ((r.p + r.l) / r.marked) * 100 : null;
+  r.marked = r.p + r.a + r.e;
+  r.rate = r.marked ? (r.p / r.marked) * 100 : null;
   return r;
 }
 function monthTotals(classes, jy, jm) {
-  const t = { p: 0, l: 0, a: 0, e: 0, marked: 0, rate: null };
+  const t = { p: 0, a: 0, e: 0, marked: 0, rate: null };
   classes.forEach(c => c.students.forEach(s => {
     const m = monthStats(c, jy, jm, s.id);
-    ["p", "l", "a", "e", "marked"].forEach(k => { t[k] += m[k]; });
+    ["p", "a", "e", "marked"].forEach(k => { t[k] += m[k]; });
   }));
-  t.rate = t.marked ? ((t.p + t.l) / t.marked) * 100 : null;
+  t.rate = t.marked ? (t.p / t.marked) * 100 : null;
   return t;
 }
 function streakOf(c, sid, iso) {
@@ -188,8 +211,77 @@ function atRisk(classes, iso, jy, jm) {
   return out.sort((x, y) => (y.streak - x.streak) || (y.abs - x.abs));
 }
 
+/* weekly attendance trend: the last n Jalali weeks (Saturday to Friday) up to iso.
+   Each point is the school-wide rate over every marked student-day of that week. */
+function weeklyTrend(classes, iso, n = 8) {
+  const ws = stepISO(iso, -((gDow(iso) + 1) % 7));
+  const out = [];
+  for (let k = n - 1; k >= 0; k--) {
+    const start = stepISO(ws, -7 * k);
+    let p = 0, marked = 0;
+    for (let d = 0; d < 7; d++) {
+      const day = stepISO(start, d);
+      if (day > iso) break;
+      const t = sumStats(classes, day);
+      p += t.p; marked += t.marked;
+    }
+    out.push({ iso: start, v: marked ? (p / marked) * 100 : null, marked });
+  }
+  return out;
+}
+
+/* ---- Backup: the whole history from the first recorded day to the latest ---- */
+function historyInfo(data) {
+  const days = new Set();
+  let first = "", last = "", records = 0, students = 0;
+  (data.classes || []).forEach(c => {
+    students += (c.students || []).length;
+    Object.keys(c.att || {}).forEach(iso => {
+      const n = Object.keys(c.att[iso] || {}).length;
+      if (!n) return;
+      records += n; days.add(iso);
+    });
+    Object.keys(c.dayNotes || {}).forEach(iso => days.add(iso));
+  });
+  days.forEach(iso => { if (!first || iso < first) first = iso; if (!last || iso > last) last = iso; });
+  return { first, last, days: days.size, records, classes: (data.classes || []).length, students };
+}
+const BACKUP_APP = "hazeri-attendance";
+function buildBackup(data) {
+  const h = historyInfo(data);
+  return {
+    app: BACKUP_APP, format: 2, exportedAt: new Date().toISOString(),
+    range: { from: h.first || null, to: h.last || null, days: h.days },
+    counts: { classes: h.classes, students: h.students, records: h.records },
+    data
+  };
+}
+/* accepts a format-2 backup or the bare payload of older backups; throws when it is neither */
+function parseBackup(text) {
+  const o = JSON.parse(text);
+  const payload = o && o.app === BACKUP_APP && o.data ? o.data : o;
+  if (!payload || !Array.isArray(payload.classes)) throw new Error("not a backup");
+  return normalizeData(payload);
+}
+/* merge: keeps everything that exists now and adds the file's classes, students and days;
+   where both have a mark for the same student and day, the file wins */
+function mergeData(cur, inc) {
+  const out = JSON.parse(JSON.stringify(cur));
+  inc = JSON.parse(JSON.stringify(inc));
+  const byId = new Map(out.classes.map(c => [c.id, c]));
+  inc.classes.forEach(ic => {
+    const c = byId.get(ic.id);
+    if (!c) { out.classes.push(ic); return; }
+    const have = new Set(c.students.map(s => s.id));
+    ic.students.forEach(s => { if (!have.has(s.id)) c.students.push(s); });
+    Object.keys(ic.att).forEach(iso => { c.att[iso] = { ...(c.att[iso] || {}), ...ic.att[iso] }; });
+    Object.assign(c.dayNotes, ic.dayNotes);
+  });
+  return out;
+}
+
 function addAudit(action, detail) {
-  const actor = (S.profile && S.profile.name) || (isAdmin() ? "مدیر" : "معلم");
+  const actor = (S.profile && S.profile.name) || (isAdmin() ? "مدیر" : "مدرس");
   S.data.auditLog.unshift({ id: uid(), ts: Date.now(), role: S.role, actor, action, detail });
   S.data.auditLog.length = Math.min(S.data.auditLog.length, 150);
 }
@@ -249,7 +341,7 @@ function buildPayload(remoteJson, dc, dm) {
     classes: base.classes.map(lc => {
       const rc = remoteById.get(lc.id);
       if (!rc || dc.has(lc.id)) return lc;
-      return { ...lc, att: rc.att || {}, dayNotes: rc.dayNotes || {} };
+      return { ...lc, att: cleanAtt(rc.att), dayNotes: rc.dayNotes || {} };
     })
   });
 }
@@ -342,7 +434,7 @@ async function resolveProfile(user) {
     try { p = JSON.parse(localStorage.getItem(LOCAL_KEY + "_p_" + user.uid) || "null"); } catch (x) { p = null; }
     if (!p) return { blocked: "خطا در دریافت پروفایل؛ اتصال اینترنت را بررسی کنید." };
   }
-  if (p.active === false) return { blocked: "این حساب غیرفعال شده است؛ با مدیر مکتب تماس بگیرید." };
+  if (p.active === false) return { blocked: "این حساب غیرفعال شده است؛ با مدیر تماس بگیرید." };
   if (p.role === "teacher") {
     if (!p.owner) return { blocked: "مشخصات حساب ناقص است." };
     return { role: "teacher", owner: p.owner, profile: p };
