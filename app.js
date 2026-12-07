@@ -251,7 +251,7 @@ function rollList() {
     if (q && !(s.name + " " + s.father + " " + s.reg).toLowerCase().includes(q)) return false;
     return true;
   });
-  return list.length ? list.map(s => rollRow(c, iso, s, locked)).join("") : '<p class="muted center">موردی با این فیلتر پیدا نشد.</p>';
+  return list.length ? list.map(s => rollRow(c, iso, s, locked)).join("") : emptyState("موردی پیدا نشد", "با این فیلتر یا جستجو شاگردی پیدا نشد.");
 }
 function vRoll() {
   const c = activeClass();
