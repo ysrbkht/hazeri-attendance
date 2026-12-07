@@ -28,7 +28,8 @@ const ICON = {
   alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.01"/>',
   award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>'
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>'
 };
 const ic = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ""}</svg>`;
 
@@ -304,8 +305,8 @@ function vMonthly() {
         <strong>${J_MONTHS[jm - 1]} ${fa(jy)}</strong>
         <button class="ibtn" data-act="month-next" aria-label="ماه بعد">${ic("chevL", 18)}</button>
       </div>
-      <div class="row-gap">
-        ${canExport() ? `<button class="btn" data-act="csv">${ic("down", 16)} CSV</button><button class="btn primary" data-act="print">${ic("print", 16)} چاپ / PDF</button>` : '<span class="tag">خروجی برای این حساب بسته است</span>'}
+      <div class="row-gap export-actions">
+        ${canExport() ? `<button class="btn primary" data-act="pdf-fa">${ic("file", 16)} PDF رسمی (فارسی)</button><button class="btn primary" data-act="pdf-ar">${ic("file", 16)} PDF (كشف الحضور)</button><button class="btn" data-act="csv">${ic("down", 16)} CSV</button><button class="btn ghost" data-act="print">${ic("print", 16)} چاپ</button>` : '<span class="tag">خروجی برای این حساب بسته است</span>'}
       </div>
     </div>
     <section class="kpis">
@@ -654,7 +655,7 @@ async function toggleTeacher(id) {
 
 /* ---------- settings, backup ---------- */
 function download(name, text, type) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+  const url = URL.createObjectURL(new Blob([text], { type })); // text or bytes
   const a = document.createElement("a");
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click();
@@ -673,6 +674,38 @@ function exportCsv() {
   });
   const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
   download(`hazeri-${c.name}-${jy}-${pad2(jm)}.csv`, csv, "text/csv;charset=utf-8");
+}
+/* ---------- official PDF (Persian and Arabic) ---------- */
+let pdfLoading = null, pdfBusy = false;
+function loadPdfEngine() {
+  if (window.PPF && typeof makeMonthlyPdf === "function") return Promise.resolve();
+  if (pdfLoading) return pdfLoading;
+  const load = src => new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = ok; s.onerror = () => fail(new Error("load " + src));
+    document.head.appendChild(s);
+  });
+  pdfLoading = load("pdf-data.js").then(() => load("pdf.js")).catch(e => { pdfLoading = null; throw e; });
+  return pdfLoading;
+}
+async function exportPdf(lang) {
+  const c = activeClass();
+  if (!c) return;
+  if (!canExport()) { toast("خروجی برای این حساب بسته است.", "bad"); return; }
+  if (pdfBusy) return;
+  pdfBusy = true;
+  // the official sheet is a single A4 page; beyond this many rows it gets hard to read
+  toast(c.students.length > 45 ? "این صنف شاگردان زیادی دارد؛ ردیف‌های PDF فشرده می‌شود. در حال ساخت…" : "در حال ساخت PDF…");
+  try {
+    await loadPdfEngine();
+    const { jy, jm } = S.month;
+    const bytes = await makeMonthlyPdf(c, jy, jm, lang, S.data.inst);
+    download(`hazeri-${c.name}-${jy}-${pad2(jm)}.pdf`, bytes, "application/pdf");
+    toast(`گزارش PDF ماه ${J_MONTHS[jm - 1]} آماده و دانلود شد.`, "ok");
+  } catch (e) {
+    console.error(e);
+    toast("ساخت PDF انجام نشد؛ اتصال اینترنت را بررسی کنید یا از دکمه چاپ استفاده کنید.", "bad");
+  } finally { pdfBusy = false; }
 }
 function pickRestore() {
   const input = document.createElement("input");
@@ -721,6 +754,8 @@ const ACT = {
   "month-prev": () => { S.month = shiftMonth(S.month.jy, S.month.jm, -1); render(); },
   "month-next": () => { S.month = shiftMonth(S.month.jy, S.month.jm, 1); render(); },
   csv: exportCsv,
+  "pdf-fa": () => exportPdf("fa"),
+  "pdf-ar": () => exportPdf("ar"),
   print: () => window.print(),
   "pick-class": el => { S.data.activeId = el.dataset.cid; render(); },
   "new-class": () => classForm(null),

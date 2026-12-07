@@ -606,6 +606,9 @@ main:focus { outline: none; }
   .roll-actions .btn:first-child { grid-column: 1 / -1; }
   .roll-actions .btn { width: 100%; }
   .roll-actions .btn.ghost { background: var(--surface); border-color: var(--line-2); }
+  .export-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .export-actions .btn { width: 100%; padding: 0 10px; font-size: .84rem; }
+  .export-actions .btn.ghost { background: var(--surface); border-color: var(--line-2); }
   .status-group button { min-height: 46px; }
   .toolbar > .daynav { width: 100%; }
 }
