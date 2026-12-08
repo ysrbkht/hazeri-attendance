@@ -355,7 +355,6 @@ main:focus { outline: none; }
 }
 .seg-bar > span { min-width: 5px; border-radius: 999px; transition: flex .4s var(--ease); }
 .s-p { background: var(--p); }
-.s-l { background: var(--l); }
 .s-a { background: var(--a); }
 .s-e { background: var(--e); }
 .s-u { background: var(--u); }
@@ -426,8 +425,7 @@ main:focus { outline: none; }
 .hero p { color: #D5E0FF; font-size: .98rem; }
 .hero .seg-bar { background: rgba(255, 255, 255, .14); height: 16px; }
 .hero .s-p { background: #7BE0A6; }
-.hero .s-l { background: #FFD27A; }
-.hero .s-a { background: #FF8E7F; }
+.hero .hero .s-a { background: #FF8E7F; }
 .hero .s-e { background: #BDB6FF; }
 .hero .s-u { background: rgba(255, 255, 255, .28); }
 .hero .legend { color: #DCE6FF; gap: 10px 18px; }
@@ -793,7 +791,8 @@ main:focus { outline: none; }
   .roll-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .roll-actions .btn { width: 100%; }
   .export-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-  .export-actions .btn { width: 100%; padding: 0 10px; font-size: .84rem; }
+  .export-actions { min-width: 0; }
+  .export-actions .btn { width: 100%; min-width: 0; padding: 8px 10px; font-size: .84rem; white-space: normal; line-height: 1.4; }
   .export-actions .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .export-actions .btn.ghost { background: var(--surface); border-color: var(--line-2); }
   .toolbar > .daynav { width: 100%; }
@@ -862,21 +861,6 @@ main:focus { outline: none; }
   .status-group button { font-size: .82rem; padding: 0 6px; }
 }
 
-/* ---------- print (monthly report) ---------- */
-@media print {
-  @page { size: A4 landscape; margin: 10mm; }
-  .side, .top, .bnav, .no-print, .toasts, .modal-back { display: none !important; }
-  .app { display: block; }
-  .main-col { display: block; }
-  body { background: #fff; color: #000; }
-  main { padding: 0; max-width: none; animation: none; }
-  .card.print-area { box-shadow: none; border: 0; padding: 0; margin: 0; }
-  .kpis { display: block; }
-  .matrix-wrap { max-height: none; overflow: visible; border: 0; }
-  .matrix th.name { position: static; }
-  .matrix thead th { position: static; }
-  .matrix th, .matrix td, .cell { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -907,3 +891,5 @@ main:focus { outline: none; }
 }
 
 .card p.muted.small + .row-gap { margin-top: 12px; }
+
+@media (max-width: 420px) { .export-actions { grid-template-columns: 1fr; } }

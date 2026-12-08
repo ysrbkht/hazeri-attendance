@@ -1,0 +1,11 @@
+{
+  "name": "سامانه حاضری",
+  "short_name": "حاضری",
+  "lang": "fa-AF",
+  "dir": "rtl",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0C2556",
+  "theme_color": "#0C2556",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
